@@ -1,0 +1,16 @@
+# Compound III — app.compound.xyz (formerly app.compound.finance; extracted 2026-12-22, 1920, dark)
+
+Rebrand: app.compound.finance → compound.xyz (dark-green transition screen with headline "Compound.finance is now Compound.xyz" in mint green, light mint pill button #d9f0dc-ish, 3D render of stacked coins). The app itself keeps the "classic" navy+green design system.
+Fonts: Neue Haas Grotesk — "Haas Grot Text R" 400/500 (UI) + "Haas Grot Disp R" 500/600 (large numbers/headings). Token-based type system: heading 2rem/500 lh 3.25rem (emphasized 600) · body 1.25rem/400 lh 1.75rem · meta .8125rem/500 · label .8125rem/500 (secondary .75rem/400).
+Actual sizes: 40px (large balance, Disp) · 21 · 17 · 15 (body) · 14 · 13 (labels) · 11 (pill buttons)
+Base: body #0d131a (rgb 13,19,26) · translucent header rgba(13,19,26,.6) · card #17212b · elevated/hover card #1d2833 · ghost buttons #10171f · border/line #2b3947
+Text: #fff · secondary #7a8a99 · tertiary/disabled #516070 · green "Balance" label #00c289
+Accent: Compound green #00ad79 (bg of primary buttons/progress) · #00c289 (text/links/active borders)
+Radii: 8px (cards) · 58px / 100px (pill buttons) · 50% (icons and circular +/− buttons) · 5px (chips) · 12/36px
+Shadows: 0 16px 40px rgba(15,23,31,.6) (dropdowns/modals) · subtle layers .02
+Layout: ~900px container; header logo + nav pills (Dashboard active with bg #2b3947 pill radius, Markets, Rewards, Extensions, Vote) + market selector (USDC+ETH icon "USDC Ethereum ▾") + "Connect Wallet" pill with green border.
+Dashboard (per Comet market): green "Balance" + large value 0.0000 (decimal part in gray) + $; actions "Supply USDC" / "Borrow USDC" (pills disabled without wallet); grid: left list of Collateral Asset with Protocol Balance and circular + / − buttons; right "USDC Wallet Balance" card + Net Borrow APR / Net Supply APR (with sparkline), "Position Summary" card: Collateral Value, Liquidation Point, Borrow Capacity, Available to Borrow.
+Data colors (markets/market detail): earning green #00d395 / #00c289 · borrowing purple #8f66ff / #9669ed · collateral gray (bars #2b3947) · boosted APR orange #ffa947. Grouped bar chart (earning/borrowing over gray collateral bar), thin lines for Total Collateral (green) vs Total Borrowing (purple) with mini-histogram below.
+Markets: "Total Supply $1.34B" + Earning/Borrowing/Collateral legend with dot; sort by Utilization / Order; table per chain (Ethereum…) with columns Market, Utilization (progress ring), Net Supply APR, Net Borrow APR, Total Earning, Total Borrowing, Total Collateral, Collateral Assets (count + icon stack). New market highlighted with green #00ad79 border + green "New" badge.
+Market detail: breadcrumb ← Markets; title "USDC Institutional • Ethereum" (chain in gray) + New badge + "Learn More" outline pill; 2 charts; Market Stats card (Total Earning, Available Liquidity, Total Reserves, Collateralization, Oracle Price); Market Rates with horizontal bars (Net Borrow APR purple, Net Supply APR base green + boosted orange) and "Net / Rewards" toggle; Interest Rate Model (kink curve with current utilization marker 83.97%).
+Without wallet: Supply/Borrow and +/− buttons are disabled (gray #516070) — flow requires Connect Wallet first.

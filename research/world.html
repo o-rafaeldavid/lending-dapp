@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interaction world · seven lending apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E6E8EB; --raised: #F3F4F6; --ink: #14161B; --graphite: #565C67; --rule: #C3C8D0;
+  --marker: #FFE14D; --red: #C8322F; --red-soft: #FCE3E2; --limit: #DCE0E6;
+  --display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+  --body: "Instrument Sans", system-ui, sans-serif;
+  --k: 1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 6px var(--marker); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- top bar ---------- */
+.bar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 58px; display: flex; align-items: center; gap: 1rem; padding: 0 1rem; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+.bar a.back { color: var(--graphite); text-decoration: none; font-size: .9rem; white-space: nowrap; }
+.bar a.back:hover { color: var(--ink); }
+.bar h1 { font: 700 1.25rem/1 var(--display); letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+.bar .hint { color: var(--graphite); font-size: .85rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+.tools input { font: inherit; font-size: .9rem; width: 210px; padding: .4rem .75rem; border: 1px solid var(--rule); border-radius: 999px; background: #fff; }
+.pill { border: 1px solid var(--ink); background: var(--raised); border-radius: 999px; padding: .35rem .8rem; cursor: pointer; font-size: .88rem; font-weight: 550; }
+.pill[aria-pressed="true"], .pill[aria-expanded="true"] { background: var(--ink); color: var(--raised); }
+.zoom { display: inline-flex; align-items: center; border: 1px solid var(--ink); border-radius: 999px; background: var(--raised); padding: 2px; }
+.zoom button { border: 0; background: none; cursor: pointer; min-width: 32px; height: 28px; border-radius: 999px; font-weight: 600; }
+.zoom button:hover { background: #fff; }
+.zoom output { font-size: .8rem; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--graphite); }
+
+/* ---------- viewport & world ---------- */
+.viewport { position: fixed; inset: 58px 0 0 0; overflow: hidden; cursor: grab; touch-action: none; outline: none;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, rgba(20,22,27,.16) 1px, transparent 1.4px);
+  background-size: calc(40px * var(--k)) calc(40px * var(--k)); }
+.viewport.dragging { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+
+.region { position: absolute; background: var(--raised); border: 1px solid var(--rule); border-radius: 28px; box-shadow: 0 40px 80px -60px rgba(20,22,27,.45); }
+.region::before { content: ""; position: absolute; left: 28px; right: 28px; top: 0; height: 6px; border-radius: 0 0 6px 6px; background: var(--c); }
+.region-head { position: absolute; left: 36px; top: 30px; right: 36px; display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.region-title { font: 750 calc(40px * max(1, calc(.55 / var(--k)))) / 1 var(--display); letter-spacing: -0.03em; margin: 0; white-space: nowrap; }
+.region-meta { color: var(--graphite); font-size: 15px; }
+.region-meta a { color: inherit; }
+.lane { position: absolute; left: 14px; right: 14px; border-top: 1px dashed var(--rule); }
+.lane.wallet { background: rgba(255,225,77,.18); border-top-color: #D9C04A; }
+.lane.outcome { background: rgba(20,22,27,.035); }
+.lane span { position: absolute; left: 14px; top: 10px; width: 120px; font: 600 14px/1.2 var(--body); color: var(--graphite); }
+.lane span small { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
+
+/* nodes */
+.node { position: absolute; padding: 0; text-align: left; cursor: pointer; border: 0; background: none; transition: opacity .2s; }
+.node .t { display: block; font: 650 15px/1.25 var(--body); letter-spacing: -0.005em; }
+.node .m { display: block; font-size: 12px; color: var(--graphite); margin-top: 2px; }
+.n-shot { background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 6px 8px; box-shadow: 0 1px 0 rgba(20,22,27,.04), 0 12px 24px -18px rgba(20,22,27,.5); }
+.n-shot img { display: block; width: 100%; aspect-ratio: 1254 / 604; object-fit: cover; object-position: top; border-radius: 4px; background: #15171B; }
+.n-shot .t { margin: 7px 3px 0; }
+.n-shot .m { margin: 1px 3px 0; display: flex; gap: 6px; align-items: center; }
+.vp { display: inline-flex; gap: 3px; margin-left: auto; }
+.vp i { width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--graphite); }
+.vp i.on { background: var(--ink); border-color: var(--ink); }
+.n-ghost { border: 1.5px dashed #8A909B; border-radius: 8px; background: rgba(255,255,255,.55); padding: 10px 12px; }
+.n-connect, .n-sign { border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 10px; background: #fff; }
+.n-sign { background: var(--marker); }
+.n-connect svg, .n-sign svg, .n-state svg, .n-event svg { flex: none; }
+.n-connect .t, .n-sign .t { font-size: 14px; }
+.n-state, .n-event { border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 12px; display: flex; gap: 10px; align-items: flex-start; }
+.n-event { border-color: var(--red); background: var(--red-soft); color: #7A1B19; }
+.n-event .m { color: #9A3532; }
+.node .start { position: absolute; left: 10px; top: -24px; font: 650 12px/1 var(--body); background: var(--ink); color: var(--raised); padding: 5px 9px; border-radius: 999px; }
+.node:hover .t, .node:focus-visible .t { text-decoration: underline; text-underline-offset: 3px; }
+.node.sel { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 10px; }
+
+/* edges */
+.e { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-opacity: .5; stroke-linejoin: round; stroke-linecap: round; transition: stroke-opacity .2s, stroke-width .2s; }
+.e.open { stroke-dasharray: 6 5; }
+.e.wallet { stroke: #8A6D00; stroke-opacity: .75; stroke-width: 2; }
+.e.event { stroke: var(--red); stroke-opacity: .85; stroke-dasharray: 1 6; stroke-width: 2.6; }
+.e.external { stroke-width: 2.6; stroke-dasharray: 12 8; stroke-opacity: .8; }
+.e.lineage { stroke: var(--graphite); stroke-dasharray: 2 7; stroke-width: 2.4; stroke-opacity: .7; }
+
+.lab { position: absolute; transform: translate(-50%, -50%); display: none; align-items: center; gap: 4px; padding: 3px 7px; background: #fff; border: 1px solid var(--rule); border-radius: 7px; font-size: 12px; line-height: 1.2; white-space: nowrap; pointer-events: none; color: var(--ink); box-shadow: 0 4px 10px -6px rgba(20,22,27,.4); }
+.dots { position: absolute; transform: translate(-50%, -50%); display: none; gap: 3px; pointer-events: none; }
+.z-mid .dots, .z-near .dots { display: inline-flex; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ink); }
+
+.chip { display: inline-block; font: 600 11px/1 var(--body); padding: 3px 6px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.g-access { background: #fff; border-color: var(--ink); }
+.g-signature { background: var(--marker); border-color: #C9A900; }
+.g-risk { background: var(--red-soft); color: #9A1F1C; border-color: #F0B3B1; }
+.g-limit { background: var(--limit); color: #2B2F36; border-color: #C3C8D0; }
+.dots i.g-access { background: #fff; } .dots i.g-signature { background: var(--marker); } .dots i.g-risk { background: #E8706C; } .dots i.g-limit { background: #9AA1AC; }
+
+/* semantic zoom: far away the titles of nodes disappear, regions speak */
+.z-far .node .t, .z-far .node .m, .z-far .lane span { visibility: hidden; }
+.z-far .e { stroke-width: 4; stroke-opacity: .6; }
+
+/* highlight modes */
+.dim .node:not(.hit) { opacity: .18; }
+.dim .e:not(.hit) { stroke-opacity: .07; }
+.dim .lab:not(.hit), .dim .dots:not(.hit) { opacity: 0; }
+.e.hit { stroke-opacity: 1; stroke-width: 3; }
+.lab.hit { display: inline-flex; z-index: 3; border-color: var(--ink); }
+.z-far .lab.hit { display: none; }
+.dim .dots.hit { display: none; }
+
+/* ---------- guide panel ---------- */
+.guide { position: fixed; z-index: 20; top: 70px; left: 12px; bottom: 12px; width: 340px; overflow: auto; background: color-mix(in srgb, var(--raised) 96%, transparent); border: 1px solid var(--rule); border-radius: 16px; padding: 1.1rem 1.1rem 1.4rem; box-shadow: 0 24px 50px -30px rgba(20,22,27,.5); }
+.guide[hidden] { display: none; }
+.guide h2 { font: 700 1rem/1.2 var(--display); margin: 1.4rem 0 .5rem; letter-spacing: -0.01em; }
+.guide h2:first-child { margin-top: 0; }
+.guide p { margin: 0 0 .6rem; font-size: .88rem; color: var(--graphite); }
+.apps { list-style: none; margin: 0; padding: 0; }
+.apps button { width: 100%; display: flex; align-items: center; gap: .6rem; border: 0; background: none; padding: .4rem .2rem; border-bottom: 1px solid var(--rule); cursor: pointer; text-align: left; font-weight: 600; font-size: .92rem; }
+.apps button:hover { background: #fff; }
+.apps i { width: 22px; height: 5px; border-radius: 3px; background: var(--c); flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.apps small { margin-left: auto; color: var(--graphite); font-weight: 400; font-size: .8rem; }
+.choices { display: flex; flex-direction: column; gap: .35rem; }
+.choices button { text-align: left; border: 1px solid var(--rule); background: #fff; border-radius: 10px; padding: .45rem .7rem; cursor: pointer; font-size: .88rem; }
+.choices button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.cmp { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: .7rem; }
+.cmp th, .cmp td { text-align: left; padding: .35rem .3rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.cmp th { font-weight: 600; color: var(--graphite); font-size: .76rem; }
+.cmp td.n { font-variant-numeric: tabular-nums; text-align: right; }
+.cmp tbody tr { cursor: pointer; }
+.cmp tbody tr:hover { background: #fff; }
+.cmp td:first-child { font-weight: 600; white-space: nowrap; }
+.cmp td:first-child i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: .35rem; }
+.cmp .note { display: block; font-weight: 400; color: var(--graphite); font-size: .76rem; white-space: normal; }
+.gates { display: grid; gap: .55rem; }
+.gates div b { display: block; font-size: .8rem; margin-bottom: .25rem; }
+.gates div b span { font-weight: 400; color: var(--graphite); }
+.gates .row { display: flex; flex-wrap: wrap; gap: .3rem; }
+.gates button.chip { cursor: pointer; font-size: 12px; padding: 4px 8px; }
+.gates button.chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .82rem; }
+.legend li { display: flex; align-items: center; gap: .6rem; }
+.legend svg { flex: none; }
+.legend .sw { width: 34px; height: 18px; flex: none; border-radius: 4px; }
+
+/* ---------- drawer ---------- */
+.drawer { position: fixed; z-index: 25; top: 70px; right: 12px; bottom: 12px; width: 440px; overflow: auto; background: #fff; border: 1px solid var(--rule); border-radius: 16px; padding: 1.2rem 1.3rem 1.6rem; box-shadow: 0 30px 60px -30px rgba(20,22,27,.55); }
+.drawer[hidden] { display: none; }
+.drawer .close { position: absolute; right: 12px; top: 12px; }
+.drawer .app { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--graphite); }
+.drawer .app i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.drawer h2 { font: 750 1.7rem/1.05 var(--display); letter-spacing: -0.025em; margin: .35rem 2.5rem .5rem 0; }
+.src { display: inline-block; font-size: .78rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; background: var(--limit); }
+.src.captured { background: var(--ink); color: #fff; }
+.src.docs { background: #fff; border: 1px dashed var(--graphite); }
+.drawer .text { margin: .8rem 0 1rem; }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 2px; margin-bottom: .6rem; }
+.seg button { border: 0; background: none; padding: .3rem .75rem; border-radius: 999px; cursor: pointer; font-size: .85rem; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg button:disabled { color: #A3A8B1; cursor: default; }
+.shotbox { background: #15171B; border-radius: 8px; overflow: hidden; display: grid; place-items: center; min-height: 160px; }
+.shotbox a { display: block; width: 100%; }
+.shotbox img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.shotbox .empty { color: #A4AAB4; font-size: .88rem; padding: 2rem 1.2rem; text-align: center; }
+.drawer h3 { font: 700 1rem/1.2 var(--display); margin: 1.3rem 0 .4rem; }
+.moves { list-style: none; margin: 0; padding: 0; }
+.moves li { border-top: 1px solid var(--rule); padding: .55rem 0; }
+.moves button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.moves button:hover { text-decoration-color: var(--ink); }
+.moves .how { display: block; font-size: .85rem; color: var(--graphite); }
+.moves .chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .3rem; }
+.drawer .ret { margin-top: .8rem; font-size: .88rem; color: var(--graphite); }
+
+/* ---------- minimap ---------- */
+.minimap { position: fixed; z-index: 15; right: 12px; bottom: 12px; border: 1px solid var(--rule); border-radius: 12px; background: rgba(243,244,246,.92); cursor: pointer; box-shadow: 0 12px 24px -16px rgba(20,22,27,.5); }
+body.drawer-open .minimap { right: 464px; }
+
+@media (max-width: 820px) {
+  .bar .hint, .bar a.back span { display: none; }
+  .tools input { width: 130px; }
+  .guide { left: 8px; right: 8px; width: auto; top: auto; max-height: 62vh; }
+  .drawer { left: 8px; right: 8px; width: auto; top: auto; max-height: 72vh; }
+  .minimap { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .node, .e { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="index.html">← <span>Research atlas</span></a>
+  <h1>Interaction world</h1>
+  <p class="hint">Drag to move, scroll or pinch to zoom, click any screen.</p>
+  <div class="tools">
+    <label><span class="sr">Find a screen</span><input id="q" list="qlist" placeholder="Find a screen" autocomplete="off"></label>
+    <datalist id="qlist"></datalist>
+    <button class="pill" id="guideBtn" aria-controls="guide" aria-expanded="true">Guide</button>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zOut" aria-label="Zoom out">−</button><output id="zLevel">100%</output><button id="zIn" aria-label="Zoom in">+</button><button id="zFit">Fit</button>
+    </div>
+  </div>
+</header>
+
+<main class="viewport" id="viewport" aria-label="Map of every screen and transition. Use Tab to move between screens.">
+  <div class="world" id="world">
+    <svg class="edges" id="edges" aria-hidden="true"></svg>
+  </div>
+</main>
+
+<aside class="guide" id="guide" aria-label="Guide">
+  <h2>Seven apps, one world</h2>
+  <p>Each region is one app. Every region has the same four lanes, so you can compare them row by row: pages, the panels opened on top of them, the wallet, and what exists afterwards.</p>
+  <ul class="apps" id="apps"></ul>
+
+  <h2>Follow one task everywhere</h2>
+  <p>Highlights the route through every app and counts what it costs.</p>
+  <div class="choices" id="journeys"></div>
+  <div id="cmp"></div>
+
+  <h2>Conditions on the way</h2>
+  <p>Every transition can carry conditions. Pick one to see where each app asks for it.</p>
+  <div class="gates" id="gates"></div>
+
+  <h2>Lifecycle stage</h2>
+  <div class="gates"><div class="row" id="stages"></div></div>
+
+  <h2>How to read it</h2>
+  <ul class="legend" id="legend"></ul>
+</aside>
+
+<aside class="drawer" id="drawer" hidden aria-live="polite"></aside>
+<canvas class="minimap" id="minimap" width="240" height="120" aria-label="Minimap: click to move the view"></canvas>
+
+<script src="data/dapps.js"></script>
+<script src="data/shots.js"></script>
+<script src="data/world.js"></script>
+<script>
+(() => {
+  const DAPPS = Object.fromEntries(window.DAPPS.map(d => [d.id, d]));
+  const NODES = window.WORLD_NODES;
+  const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const EDGES = window.WORLD_EDGES.map(([from, to, kind, trigger, gates], i) => ({ i, from, to, kind, trigger, gates, a: byId[from], b: byId[to] }));
+  const GATES = window.GATES, GK = window.GATE_KINDS;
+  const SHOTS = new Set(window.SHOTS || []);
+  const STAGES = Object.fromEntries((window.STAGES || []).map(s => [s.id, s.name]));
+  const shotPath = (n, vp) => `${DAPPS[n.app].shots}/${vp}-${n.shot}.jpg`;
+  const has = (n, vp) => n.shot && SHOTS.has(shotPath(n, vp));
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'style') Object.entries(v).forEach(([p, val]) => el.style.setProperty(p, val));
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat(Infinity).forEach(c => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  };
+  const svgEl = (tag, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const ICON = {
+    connect: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h15a3 3 0 0 0-3-3"/></svg>',
+    sign: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h7M14.5 5.5l4 4L9 19H5v-4z"/></svg>',
+    state: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>',
+    event: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>'
+  };
+  const SRC = { captured: 'Captured', seen: 'Seen in the app, not captured', docs: 'Behind a wallet: from the docs' };
+  const KIND = { page: 'Page', panel: 'Panel', connect: 'Wallet', sign: 'Wallet', state: 'Outcome', event: 'Market event' };
+
+  // ---------- layout ----------
+  const COLW = 284, CW = 236, LANE_Y = [0, 236, 446, 580, 700], PAD = { l: 170, t: 140, r: 64, b: 60 }, CONTENT_H = 790, GAP_X = 150, GAP_Y = 380;
+  const LANE_BANDS = [[-22, 196, 'Pages', 'Their own URL'], [210, 548, 'Panels and modals', 'Opened on a page'], [560, 660, 'Wallet', 'Connect, approve, sign'], [676, 790, 'Outcomes', 'After the transaction']];
+  const nodeH = n => n.shot ? 168 : ({ page: 62, panel: 62, connect: 50, sign: 50, state: 60, event: 60 })[n.kind];
+  const REG = {};
+  let y = 0;
+  window.WORLD_LAYOUT.forEach(row => {
+    let x = 0;
+    row.forEach(app => {
+      const cols = Math.max(...NODES.filter(n => n.app === app).map(n => n.at[0])) + 1;
+      const w = PAD.l + (cols - 1) * COLW + CW + PAD.r, hh = PAD.t + CONTENT_H + PAD.b;
+      REG[app] = { app, x, y, w, h: hh };
+      x += w + GAP_X;
+    });
+    y += PAD.t + CONTENT_H + PAD.b + GAP_Y;
+  });
+  NODES.forEach(n => { const R = REG[n.app]; n.x = R.x + PAD.l + n.at[0] * COLW; n.y = R.y + PAD.t + LANE_Y[n.at[1]]; n.w = CW; n.h = nodeH(n); });
+  const WB = { minX: -40, minY: -420, maxX: Math.max(...Object.values(REG).map(r => r.x + r.w)) + 40, maxY: Math.max(...Object.values(REG).map(r => r.y + r.h)) + 40 };
+
+  // ---------- routing: orthogonal "metro" lines through the gaps between lanes and columns ----------
+  const laneBottom = l => LANE_Y[l] + Math.max(...NODES.filter(n => n.at[1] === l).map(nodeH));
+  const corrBelow = (app, l) => REG[app].y + PAD.t + (l < 4 ? (laneBottom(l) + LANE_Y[l + 1]) / 2 : CONTENT_H + 10);
+  const corrAbove = (app, l) => l === 0 ? REG[app].y + PAD.t - 30 : corrBelow(app, l - 1);
+  const inApp = (app, f) => NODES.filter(n => n.app === app && f(n));
+  EDGES.forEach(e => {
+    const { a, b } = e, [ca, la] = a.at, [cb, lb] = b.at;
+    if (a.app !== b.app) { e.mode = 'arc'; e.es = 'top'; e.ts = 'top'; return; }
+    if (la === lb) {
+      const between = inApp(a.app, n => n.at[1] === la && n.at[0] > Math.min(ca, cb) && n.at[0] < Math.max(ca, cb));
+      if (!between.length) { e.mode = 'straight'; e.es = cb > ca ? 'right' : 'left'; e.ts = cb > ca ? 'left' : 'right'; }
+      else { e.mode = 'under'; e.es = 'bottom'; e.ts = 'bottom'; }
+      return;
+    }
+    const down = lb > la;
+    const blocked = inApp(a.app, n => n.at[0] === cb && n !== a && n !== b && n.at[1] > Math.min(la, lb) && n.at[1] < Math.max(la, lb)).length > 0;
+    e.es = down ? 'bottom' : 'top';
+    if (!blocked) { e.mode = ca === cb ? 'straight' : 'elbow'; e.ts = down ? 'top' : 'bottom'; }
+    else { e.mode = 'side'; e.ts = cb >= ca ? 'left' : 'right'; if (ca === cb) e.ts = 'left'; }
+  });
+  // ports: spread the lines that share a side of a node
+  const ports = {};
+  EDGES.forEach(e => { (ports[e.from + e.es] ||= []).push([e, 'es']); (ports[e.to + e.ts] ||= []).push([e, 'ts']); });
+  Object.entries(ports).forEach(([key, list]) => {
+    const vertical = /top|bottom/.test(key.slice(-6));
+    const other = ([e, end]) => { const o = end === 'es' ? e.b : e.a; return vertical ? o.x + o.w / 2 : o.y + o.h / 2; };
+    list.sort((p, q) => other(p) - other(q));
+    list.forEach(([e, end], i) => {
+      const n = end === 'es' ? e.a : e.b, side = e[end], f = (i + 1) / (list.length + 1);
+      const p = side === 'top' ? { x: n.x + n.w * (.15 + .7 * f), y: n.y } : side === 'bottom' ? { x: n.x + n.w * (.15 + .7 * f), y: n.y + n.h }
+        : side === 'left' ? { x: n.x, y: n.y + n.h * (.2 + .6 * f) } : { x: n.x + n.w, y: n.y + n.h * (.2 + .6 * f) };
+      e[end === 'es' ? 'p0' : 'p1'] = p;
+    });
+  });
+  const jitter = e => ((e.i * 7) % 5 - 2) * 5;
+  const rounded = pts => {
+    let d = `M${pts[0].x},${pts[0].y}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i - 1], c = pts[i], n = pts[i + 1];
+      const r = Math.min(12, Math.hypot(c.x - p.x, c.y - p.y) / 2, Math.hypot(n.x - c.x, n.y - c.y) / 2);
+      const a = { x: c.x - Math.sign(c.x - p.x) * r, y: c.y - Math.sign(c.y - p.y) * r };
+      const b = { x: c.x + Math.sign(n.x - c.x) * r, y: c.y + Math.sign(n.y - c.y) * r };
+      d += ` L${a.x},${a.y} Q${c.x},${c.y} ${b.x},${b.y}`;
+    }
+    const last = pts[pts.length - 1];
+    return d + ` L${last.x},${last.y}`;
+  };
+  const midOf = pts => {
+    const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); segs.push(l); total += l; }
+    let t = total / 2;
+    for (let i = 0; i < segs.length; i++) { if (t <= segs[i]) { const f = segs[i] ? t / segs[i] : 0; return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * f, y: pts[i].y + (pts[i + 1].y - pts[i].y) * f }; } t -= segs[i]; }
+    return pts[0];
+  };
+  EDGES.forEach(e => {
+    const { a, b, p0: s, p1: t } = e, la = a.at[1], j = jitter(e);
+    let pts;
+    if (e.mode === 'arc') {
+      const top = Math.min(s.y, t.y) - 300 - Math.abs(t.x - s.x) * 0.03;
+      e.d = `M${s.x},${s.y} C${s.x},${top} ${t.x},${top} ${t.x},${t.y}`;
+      e.mid = { x: (s.x + t.x) / 2, y: top + (Math.min(s.y, t.y) - top) * 0.25 };
+      return;
+    }
+    if (e.mode === 'straight') {
+      if (e.es === 'right' || e.es === 'left') { const mx = (s.x + t.x) / 2 + j; pts = Math.abs(s.y - t.y) < 2 ? [s, t] : [s, { x: mx, y: s.y }, { x: mx, y: t.y }, t]; }
+      else { const my = (s.y + t.y) / 2 + j; pts = Math.abs(s.x - t.x) < 2 ? [s, t] : [s, { x: s.x, y: my }, { x: t.x, y: my }, t]; }
+    } else if (e.mode === 'under') {
+      const cy = corrBelow(a.app, la) + j; pts = [s, { x: s.x, y: cy }, { x: t.x, y: cy }, t];
+    } else {
+      const down = e.es === 'bottom', cy = (down ? corrBelow(a.app, la) : corrAbove(a.app, la)) + j;
+      if (e.mode === 'elbow') pts = [s, { x: s.x, y: cy }, { x: t.x, y: cy }, t];
+      else { const vx = (e.ts === 'left' ? b.x - (COLW - CW) / 2 : b.x + b.w + (COLW - CW) / 2) + j * 0.6; pts = [s, { x: s.x, y: cy }, { x: vx, y: cy }, { x: vx, y: t.y }, t]; }
+    }
+    e.d = rounded(pts); e.mid = midOf(pts);
+  });
+
+  // ---------- render ----------
+  const world = document.getElementById('world'), svg = document.getElementById('edges'), vpEl = document.getElementById('viewport');
+  svg.setAttribute('width', WB.maxX); svg.setAttribute('height', WB.maxY);
+  const defs = svgEl('defs', {});
+  [['ink', '#14161B'], ['gold', '#8A6D00'], ['red', '#C8322F'], ['grey', '#565C67']].forEach(([id, c]) => {
+    const m = svgEl('marker', { id: 'ar-' + id, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    m.append(svgEl('path', { d: 'M0,1 L9,5 L0,9 z', fill: c })); defs.append(m);
+  });
+  svg.append(defs);
+
+  Object.values(REG).forEach(R => {
+    const d = DAPPS[R.app], arch = (window.ARCHITECTURES || []).find(a => a.who.includes(R.app));
+    const nodes = NODES.filter(n => n.app === R.app), cap = nodes.filter(n => n.src === 'captured').length;
+    const reg = h('section', { class: 'region', id: 'r-' + R.app, style: { left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px', '--c': d.line }, 'aria-label': d.name });
+    reg.append(h('div', { class: 'region-head' }, h('h2', { class: 'region-title', text: d.name }),
+      h('span', { class: 'region-meta' }, `${arch ? arch.name + '. ' : ''}${nodes.length} steps, ${cap} captured. `, h('a', { href: `index.html#${R.app}`, text: 'Open in the atlas' }))));
+    LANE_BANDS.forEach(([y0, y1, name, hint], i) => reg.append(h('div', { class: 'lane' + (i === 2 ? ' wallet' : i === 3 ? ' outcome' : ''), style: { top: PAD.t + y0 + 'px', height: (y1 - y0) + 'px' } }, h('span', {}, name, h('small', { text: hint })))));
+    world.append(reg);
+  });
+
+  world.append(svg); // lines above the region backgrounds, below the cards
+  const nodeEls = {};
+  NODES.forEach(n => {
+    const kindClass = n.shot ? 'n-shot' : (n.kind === 'page' || n.kind === 'panel') ? 'n-ghost' : 'n-' + n.kind;
+    const meta = n.shot ? [KIND[n.kind], h('span', { class: 'vp', 'aria-hidden': 'true' }, ['desktop', 'tablet', 'mobile'].map(v => h('i', { class: has(n, v) ? 'on' : '', title: v })))]
+      : [n.src === 'seen' ? 'Seen, not captured' : n.kind === 'event' ? 'Market event' : 'From the docs'];
+    const el = h('button', { class: 'node ' + kindClass, id: 'n-' + n.id, type: 'button', style: { left: n.x + 'px', top: n.y + 'px', width: n.w + 'px', height: n.h + 'px' }, 'aria-label': `${DAPPS[n.app].name}: ${n.title}. ${KIND[n.kind]}. ${SRC[n.src]}.` },
+      n.entry ? h('span', { class: 'start', text: 'Start' }) : null,
+      n.shot ? h('img', { src: 'shots/' + shotPath(n, 'desktop'), alt: '', loading: 'lazy', decoding: 'async' }) : null);
+    if (ICON[n.kind]) el.insertAdjacentHTML('beforeend', ICON[n.kind]);
+    el.append(h('span', {}, h('span', { class: 't', text: n.title }), h('span', { class: 'm' }, meta)));
+    el.addEventListener('click', () => select(n.id));
+    el.addEventListener('mouseenter', () => focusOn(n.id));
+    el.addEventListener('mouseleave', () => focusOn(null));
+    el.addEventListener('focus', () => { ensureVisible(n); focusOn(n.id); });
+    el.addEventListener('blur', () => focusOn(null));
+    world.append(el); nodeEls[n.id] = el;
+  });
+
+  const edgeEls = {}, labEls = {}, dotEls = {};
+  EDGES.forEach(e => {
+    const marker = e.kind === 'wallet' ? 'gold' : e.kind === 'event' ? 'red' : e.kind === 'lineage' ? 'grey' : 'ink';
+    const p = svgEl('path', { d: e.d, class: 'e ' + e.kind, 'marker-end': `url(#ar-${marker})` });
+    if (e.kind === 'external') p.style.stroke = DAPPS[e.b.app].line;
+    svg.append(p); edgeEls[e.i] = p;
+    const chips = e.gates.map(g => h('span', { class: 'chip g-' + GATES[g].kind, text: GATES[g].label }));
+    const lab = h('div', { class: 'lab', style: { left: e.mid.x + 'px', top: e.mid.y + 'px' } }, e.trigger, chips);
+    world.append(lab); labEls[e.i] = lab;
+    if (e.gates.length) { const dots = h('div', { class: 'dots', style: { left: e.mid.x + 'px', top: e.mid.y + 'px' } }, e.gates.map(g => h('i', { class: 'g-' + GATES[g].kind }))); world.append(dots); dotEls[e.i] = dots; }
+  });
+
+  // ---------- camera ----------
+  let cam = { x: 0, y: 0, k: 1 }, anim = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const zl = document.getElementById('zLevel');
+  function apply() {
+    world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
+    vpEl.style.setProperty('--k', cam.k);
+    vpEl.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+    vpEl.classList.toggle('z-far', cam.k < .3); vpEl.classList.toggle('z-mid', cam.k >= .3 && cam.k < .62); vpEl.classList.toggle('z-near', cam.k >= .62);
+    zl.value = Math.round(cam.k * 100) + '%';
+    drawMini();
+  }
+  const clampK = k => Math.min(1.6, Math.max(0.05, k));
+  function zoomAt(f, sx, sy) { const k = clampK(cam.k * f); cam.x = sx - (sx - cam.x) * (k / cam.k); cam.y = sy - (sy - cam.y) * (k / cam.k); cam.k = k; apply(); }
+  function flyTo(t) {
+    cancelAnimationFrame(anim);
+    if (reduce) { cam = t; apply(); return; }
+    const s = { ...cam }, t0 = performance.now(), dur = 520, ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const step = now => { const f = ease(Math.min(1, (now - t0) / dur)); cam = { x: s.x + (t.x - s.x) * f, y: s.y + (t.y - s.y) * f, k: s.k + (t.k - s.k) * f }; apply(); if (f < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  }
+  const vw = () => vpEl.clientWidth, vh = () => vpEl.clientHeight;
+  const leftInset = () => (guide.hidden || innerWidth < 820) ? 0 : 352;
+  const rightInset = () => (drawer.hidden || innerWidth < 820) ? 0 : 452;
+  function fitBox(x0, y0, x1, y1, maxK = 1) {
+    const W = vw() - leftInset() - rightInset() - 60, H = vh() - 60;
+    const k = clampK(Math.min(maxK, W / (x1 - x0), H / (y1 - y0)));
+    return { k, x: leftInset() + 30 + (W - (x1 - x0) * k) / 2 - x0 * k, y: 30 + (H - (y1 - y0) * k) / 2 - y0 * k };
+  }
+  const fitAll = () => flyTo(fitBox(WB.minX, WB.minY + 300, WB.maxX, WB.maxY));
+  const flyRegion = app => { const R = REG[app]; flyTo(fitBox(R.x - 20, R.y - 40, R.x + R.w + 20, R.y + R.h + 20)); };
+  function centerNode(n, k = Math.max(cam.k, .8)) {
+    const W = vw() - leftInset() - rightInset();
+    flyTo({ k, x: leftInset() + W / 2 - (n.x + n.w / 2) * k, y: vh() / 2 - (n.y + n.h / 2) * k });
+  }
+  function ensureVisible(n) {
+    const sx = n.x * cam.k + cam.x, sy = n.y * cam.k + cam.y;
+    if (sx < leftInset() || sy < 0 || sx + n.w * cam.k > vw() - rightInset() || sy + n.h * cam.k > vh() || cam.k < .45) centerNode(n);
+  }
+
+  // pointer: drag to pan, pinch to zoom
+  const pts = new Map(); let last = null, pinch = null, moved = 0;
+  vpEl.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); moved = 0;
+    cancelAnimationFrame(anim); vpEl.classList.add('dragging');
+    if (pts.size === 2) { const [p, q] = [...pts.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) }; }
+    last = { x: ev.clientX, y: ev.clientY };
+  });
+  vpEl.addEventListener('pointermove', ev => {
+    if (!pts.has(ev.pointerId)) return;
+    pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pts.size === 2 && pinch) {
+      const [p, q] = [...pts.values()], d = Math.hypot(p.x - q.x, p.y - q.y), r = vpEl.getBoundingClientRect();
+      zoomAt(d / pinch.d, (p.x + q.x) / 2 - r.left, (p.y + q.y) / 2 - r.top); pinch.d = d; return;
+    }
+    if (moved > 4 && !vpEl.hasPointerCapture(ev.pointerId)) vpEl.setPointerCapture(ev.pointerId);
+    cam.x += ev.clientX - last.x; cam.y += ev.clientY - last.y; moved += Math.abs(ev.clientX - last.x) + Math.abs(ev.clientY - last.y);
+    last = { x: ev.clientX, y: ev.clientY }; apply();
+  });
+  const up = ev => { pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) vpEl.classList.remove('dragging'); const p = [...pts.values()][0]; if (p) last = p; };
+  vpEl.addEventListener('pointerup', up); vpEl.addEventListener('pointercancel', up);
+  vpEl.addEventListener('click', ev => { if (moved > 6) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  vpEl.addEventListener('wheel', ev => { ev.preventDefault(); const r = vpEl.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0015)), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+  document.getElementById('zIn').onclick = () => zoomAt(1.25, vw() / 2, vh() / 2);
+  document.getElementById('zOut').onclick = () => zoomAt(0.8, vw() / 2, vh() / 2);
+  document.getElementById('zFit').onclick = fitAll;
+  addEventListener('keydown', ev => {
+    if (ev.target.matches('input')) return;
+    if (ev.key === 'Escape') { closeDrawer(); return; }
+    if (ev.key === '+' || ev.key === '=') zoomAt(1.2, vw() / 2, vh() / 2);
+    else if (ev.key === '-') zoomAt(1 / 1.2, vw() / 2, vh() / 2);
+    else if (ev.key === '0') fitAll();
+    else if (ev.key.startsWith('Arrow') && !ev.target.closest('.guide, .drawer')) {
+      const s = 80; cam.x += ev.key === 'ArrowLeft' ? s : ev.key === 'ArrowRight' ? -s : 0; cam.y += ev.key === 'ArrowUp' ? s : ev.key === 'ArrowDown' ? -s : 0; apply(); ev.preventDefault();
+    }
+  });
+  addEventListener('resize', apply);
+
+  // ---------- highlight ----------
+  let mode = null; // { type, id }
+  function paint(nodeIds, edgeIdx) {
+    const on = !!(nodeIds || edgeIdx);
+    vpEl.classList.toggle('dim', on);
+    NODES.forEach(n => nodeEls[n.id].classList.toggle('hit', on && nodeIds.has(n.id)));
+    EDGES.forEach(e => { const hit = on && edgeIdx.has(e.i); edgeEls[e.i].classList.toggle('hit', hit); labEls[e.i].classList.toggle('hit', hit); if (dotEls[e.i]) dotEls[e.i].classList.toggle('hit', hit); });
+  }
+  function modeSets() {
+    if (!mode) return [null, null];
+    const nodes = new Set(), edges = new Set();
+    if (mode.type === 'journey') {
+      const j = window.JOURNEYS.find(x => x.id === mode.id);
+      Object.values(j.paths).forEach(p => p.path.forEach(([f, t]) => { const e = EDGES.find(x => x.from === f && x.to === t); edges.add(e.i); nodes.add(f); nodes.add(t); }));
+    } else if (mode.type === 'gate') {
+      EDGES.forEach(e => { if (e.gates.includes(mode.id)) { edges.add(e.i); nodes.add(e.from); nodes.add(e.to); } });
+    } else if (mode.type === 'stage') {
+      NODES.forEach(n => { if (n.stage === mode.id) nodes.add(n.id); });
+    }
+    return [nodes, edges];
+  }
+  function focusOn(id) {
+    if (!id) { const [n, e] = modeSets(); paint(n, e); return; }
+    const nodes = new Set([id]), edges = new Set();
+    EDGES.forEach(e => { if (e.from === id || e.to === id) { edges.add(e.i); nodes.add(e.from); nodes.add(e.to); } });
+    paint(nodes, edges);
+  }
+  function setMode(m) {
+    mode = m && mode && m.type === mode.type && m.id === mode.id ? null : m;
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(mode ? b.dataset.mode === mode.type + ':' + mode.id : b.dataset.mode === 'none')));
+    focusOn(null); renderCompare();
+    history.replaceState(null, '', mode ? `#${mode.type}=${mode.id}` : location.pathname);
+  }
+
+  // ---------- guide ----------
+  const guide = document.getElementById('guide'), guideBtn = document.getElementById('guideBtn');
+  guideBtn.onclick = () => { guide.hidden = !guide.hidden; guideBtn.setAttribute('aria-expanded', String(!guide.hidden)); };
+  if (innerWidth < 820) { guide.hidden = true; guideBtn.setAttribute('aria-expanded', 'false'); }
+  const appsEl = document.getElementById('apps');
+  Object.keys(REG).forEach(app => {
+    const nodes = NODES.filter(n => n.app === app);
+    appsEl.append(h('li', {}, h('button', { type: 'button', style: { '--c': DAPPS[app].line }, onclick: () => flyRegion(app) }, h('i'), DAPPS[app].name, h('small', { text: `${nodes.filter(n => n.src === 'captured').length} of ${nodes.length} captured` }))));
+  });
+  const jEl = document.getElementById('journeys');
+  jEl.append(h('button', { type: 'button', 'data-mode': 'none', 'aria-pressed': 'true', text: 'Free roam', onclick: () => setMode(null) }));
+  window.JOURNEYS.forEach(j => jEl.append(h('button', { type: 'button', 'data-mode': 'journey:' + j.id, 'aria-pressed': 'false', text: j.name, onclick: () => { setMode({ type: 'journey', id: j.id }); if (mode) fitAll(); } })));
+  function renderCompare() {
+    const box = document.getElementById('cmp'); box.innerHTML = '';
+    if (!mode || mode.type !== 'journey') return;
+    const j = window.JOURNEYS.find(x => x.id === mode.id);
+    const rows = Object.entries(j.paths).map(([app, p]) => {
+      const ns = new Set(p.path.flat()), screens = [...ns].filter(id => ['page', 'panel'].includes(byId[id].kind)).length;
+      const gates = new Set(p.path.flatMap(([f, t]) => EDGES.find(e => e.from === f && e.to === t).gates));
+      return { app, p, screens, gates: gates.size };
+    }).sort((a, b) => a.p.sig - b.p.sig || a.screens - b.screens);
+    box.append(h('table', { class: 'cmp' },
+      h('thead', {}, h('tr', {}, h('th', { text: 'App' }), h('th', { class: 'n', text: 'Screens' }), h('th', { class: 'n', text: 'Signatures' }), h('th', { class: 'n', text: 'Conditions' }))),
+      h('tbody', {}, rows.map(r => h('tr', { onclick: () => flyRegion(r.app), title: 'Show ' + DAPPS[r.app].name },
+        h('td', { style: { '--c': DAPPS[r.app].line } }, h('i'), DAPPS[r.app].name, r.p.note ? h('span', { class: 'note', text: r.p.note }) : null),
+        h('td', { class: 'n', text: r.screens }), h('td', { class: 'n', text: r.p.sig }), h('td', { class: 'n', text: r.gates }))))),
+      h('p', { style: { 'margin-top': '.6rem', 'font-size': '.78rem' }, text: 'Signatures are the typical count for a token with no allowance yet. Steps behind a wallet come from the docs, not from captures.' }));
+  }
+  const gEl = document.getElementById('gates');
+  Object.entries(GK).forEach(([kind, info]) => {
+    const ids = Object.keys(GATES).filter(g => GATES[g].kind === kind);
+    gEl.append(h('div', {}, h('b', {}, info.name, h('span', { text: '  ' + info.text })), h('div', { class: 'row' }, ids.map(g => {
+      const n = EDGES.filter(e => e.gates.includes(g)), apps = new Set(n.map(e => e.a.app)).size;
+      return h('button', { type: 'button', class: 'chip g-' + kind, 'data-mode': 'gate:' + g, 'aria-pressed': 'false', title: `${GATES[g].text} In ${n.length} transitions across ${apps} apps.`, text: GATES[g].label, onclick: () => setMode({ type: 'gate', id: g }) });
+    }))));
+  });
+  const sEl = document.getElementById('stages');
+  (window.STAGES || []).forEach(s => sEl.append(h('button', { type: 'button', class: 'chip g-limit', 'data-mode': 'stage:' + s.id, 'aria-pressed': 'false', title: s.hint, text: s.name, onclick: () => setMode({ type: 'stage', id: s.id }) })));
+  const line = (cls, color) => `<svg width="34" height="10" aria-hidden="true"><path d="M1 5 H33" class="e ${cls}" style="stroke-opacity:1${color ? ';stroke:' + color : ''}"/></svg>`;
+  const legend = document.getElementById('legend');
+  [['nav', 'Goes to another page'], ['open', 'Opens a panel, modal or menu'], ['wallet', 'Hands over to the wallet'], ['event', 'Happens without the user (liquidation)'], ['external', 'Leaves for another app', '#5792FF'], ['lineage', 'Shares code with']].forEach(([k, t, c]) => {
+    const li = h('li', {}); li.innerHTML = line(k, c); li.append(t); legend.append(li);
+  });
+  [['#fff;border:1px solid #C3C8D0', 'Screen captured (squares: desktop, tablet, mobile)'], ['rgba(255,255,255,.55);border:1.5px dashed #8A909B', 'Seen in the app or from the docs, not captured'], ['#FFE14D;border:1.5px solid #14161B;border-radius:999px', 'A wallet signature'], ['#FCE3E2;border:1.5px solid #C8322F', 'A market event']].forEach(([bg, t]) => {
+    const li = h('li', {}); li.innerHTML = `<span class="sw" style="background:${bg}"></span>`; li.append(t); legend.append(li);
+  });
+
+  // ---------- drawer ----------
+  const drawer = document.getElementById('drawer');
+  const MISSING = {
+    morpho: 'Tablet and mobile run in a fresh browser profile, which stops at Morpho\'s terms gate. Only the user can accept it.',
+    'v3-supply': 'The supply modal needs a connected wallet; tablet and mobile run without one.',
+    's-nav': 'At tablet width the Borrow menu sits behind an unlabeled icon and was not opened.'
+  };
+  let selected = null;
+  function select(id, { fly = false } = {}) {
+    const n = byId[id]; if (!n) return;
+    if (selected) nodeEls[selected].classList.remove('sel');
+    selected = id; nodeEls[id].classList.add('sel');
+    const d = DAPPS[n.app];
+    drawer.innerHTML = ''; drawer.hidden = false; document.body.classList.add('drawer-open');
+    drawer.append(h('button', { class: 'pill close', type: 'button', text: 'Close', onclick: closeDrawer }),
+      h('span', { class: 'app', style: { '--c': d.line } }, h('i'), `${d.name}, ${KIND[n.kind].toLowerCase()}${n.stage ? ', ' + STAGES[n.stage].toLowerCase() : ''}`),
+      h('h2', { text: n.title }), h('span', { class: 'src ' + n.src, text: SRC[n.src] }));
+    if (n.shot) {
+      const box = h('div', { class: 'shotbox' }), seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Viewport' });
+      const show = vp => {
+        seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vp === vp)));
+        box.innerHTML = '';
+        if (has(n, vp)) box.append(h('a', { href: 'shots/' + shotPath(n, vp), target: '_blank', rel: 'noopener', title: 'Open full size' }, h('img', { src: 'shots/' + shotPath(n, vp), alt: `${d.name}, ${n.title}, ${vp}` })));
+        else box.append(h('p', { class: 'empty', text: MISSING[n.id] || MISSING[n.app] || `No ${vp} capture for this screen.` }));
+      };
+      ['desktop', 'tablet', 'mobile'].forEach(vp => seg.append(h('button', { type: 'button', 'data-vp': vp, text: vp[0].toUpperCase() + vp.slice(1) + (has(n, vp) ? '' : ' (none)'), onclick: () => show(vp) })));
+      drawer.append(h('div', { style: { 'margin-top': '1rem' } }, seg, box)); show('desktop');
+    }
+    drawer.append(h('p', { class: 'text', text: n.text }));
+    if (n.returns) drawer.append(h('p', { class: 'ret', text: `Afterwards the app takes you back to ${n.returns}.` }));
+    const list = (title, edges, other) => {
+      if (!edges.length) return;
+      drawer.append(h('h3', { text: title }), h('ul', { class: 'moves' }, edges.map(e => {
+        const o = other(e);
+        return h('li', {}, h('button', { type: 'button', text: (o.app !== n.app ? DAPPS[o.app].name + ': ' : '') + o.title, onclick: () => { select(o.id); centerNode(o); } }),
+          h('span', { class: 'how', text: `${e.trigger}. ${window.EDGE_KINDS[e.kind]}.` }),
+          e.gates.length ? h('span', { class: 'chips' }, e.gates.map(g => h('span', { class: 'chip g-' + GATES[g].kind, title: GATES[g].text, text: GATES[g].label }))) : null);
+      })));
+    };
+    list('Ways in', EDGES.filter(e => e.to === id), e => e.a);
+    list('Ways out', EDGES.filter(e => e.from === id), e => e.b);
+    history.replaceState(null, '', '#node=' + id);
+    if (fly) centerNode(n);
+    drawMini();
+  }
+  function closeDrawer() { drawer.hidden = true; document.body.classList.remove('drawer-open'); if (selected) nodeEls[selected].classList.remove('sel'); selected = null; drawMini(); }
+
+  // search
+  const q = document.getElementById('q'), ql = document.getElementById('qlist');
+  const label = n => `${n.title} (${DAPPS[n.app].name})`;
+  NODES.forEach(n => ql.append(h('option', { value: label(n) })));
+  q.addEventListener('change', () => { const n = NODES.find(x => label(x) === q.value) || NODES.find(x => x.title.toLowerCase().includes(q.value.toLowerCase())); if (n) { select(n.id); centerNode(n, 1); q.blur(); } });
+
+  // ---------- minimap ----------
+  const mm = document.getElementById('minimap'), mctx = mm.getContext('2d');
+  const mW = WB.maxX - WB.minX, mH = WB.maxY - (WB.minY + 300), ms = Math.min(240 / mW, 140 / mH);
+  mm.width = Math.round(mW * ms) + 12; mm.height = Math.round(mH * ms) + 12;
+  const mx = x => 6 + (x - WB.minX) * ms, my = y => 6 + (y - WB.minY - 300) * ms;
+  function drawMini() {
+    mctx.clearRect(0, 0, mm.width, mm.height);
+    Object.values(REG).forEach(R => { mctx.fillStyle = DAPPS[R.app].line + '55'; mctx.fillRect(mx(R.x), my(R.y), R.w * ms, R.h * ms); });
+    mctx.fillStyle = '#14161B';
+    NODES.forEach(n => { mctx.globalAlpha = n.id === selected ? 1 : .55; mctx.fillRect(mx(n.x), my(n.y), Math.max(1.5, n.w * ms), Math.max(1.5, n.h * ms)); });
+    mctx.globalAlpha = 1; mctx.strokeStyle = '#14161B'; mctx.lineWidth = 1.5;
+    mctx.strokeRect(mx(-cam.x / cam.k), my(-cam.y / cam.k), vw() / cam.k * ms, vh() / cam.k * ms);
+  }
+  const mmMove = ev => { const r = mm.getBoundingClientRect(), wx = (ev.clientX - r.left - 6) / ms + WB.minX, wy = (ev.clientY - r.top - 6) / ms + WB.minY + 300; cam.x = vw() / 2 - wx * cam.k; cam.y = vh() / 2 - wy * cam.k; apply(); };
+  mm.addEventListener('pointerdown', ev => { mm.setPointerCapture(ev.pointerId); mmMove(ev); mm.onpointermove = mmMove; });
+  mm.addEventListener('pointerup', () => { mm.onpointermove = null; });
+
+  // ---------- start ----------
+  cam = fitBox(WB.minX, WB.minY + 300, WB.maxX, WB.maxY); apply();
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get('node') && byId[hash.get('node')]) { select(hash.get('node')); centerNode(byId[hash.get('node')], 1); }
+  else if (hash.get('app') && REG[hash.get('app')]) flyRegion(hash.get('app'));
+  else if (hash.get('journey')) setMode({ type: 'journey', id: hash.get('journey') });
+  else if (hash.get('gate')) setMode({ type: 'gate', id: hash.get('gate') });
+})();
+</script>
+</body>
+</html>

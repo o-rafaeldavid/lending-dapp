@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How lending apps ask you to borrow · UX research</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:ital,wght@0,400..700;1,400&family=Inter:wght@300..700&family=Plus+Jakarta+Sans:wght@300..700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E6E8EB;
+  --paper-2: #F3F4F6;
+  --ink: #14161B;
+  --graphite: #565C67;
+  --rule: #C3C8D0;
+  --marker: #FFE14D;
+  --plate: #0F1114;
+  --display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+  --body: "Instrument Sans", system-ui, sans-serif;
+  --measure: 68ch;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--marker); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--gutter); }
+p { max-width: var(--measure); }
+h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; }
+h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); font-weight: 700; letter-spacing: -0.02em; font-variation-settings: "opsz" 72; }
+h3 { font-size: 1.35rem; font-weight: 650; letter-spacing: -0.01em; }
+.lead { font-size: 1.15rem; color: var(--ink); }
+.muted { color: var(--graphite); }
+.mark { background: linear-gradient(transparent 12%, var(--marker) 12%, var(--marker) 88%, transparent 88%); color: var(--ink); padding: 0 .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+/* ---------- masthead ---------- */
+.masthead { padding: clamp(3rem, 8vw, 6.5rem) 0 2.5rem; }
+.masthead h1 { font-size: clamp(2.8rem, 8.2vw, 7.4rem); font-weight: 760; letter-spacing: -0.045em; line-height: .92; font-variation-settings: "opsz" 96; max-width: 13ch; }
+.masthead .intro { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem; margin-top: 2.5rem; align-items: start; }
+.masthead .intro p { margin: 0; font-size: 1.15rem; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.5rem; }
+.legend a { display: flex; align-items: center; gap: .6rem; text-decoration: none; padding: .35rem 0; border-bottom: 1px solid var(--rule); font-weight: 550; }
+.legend a:hover { border-color: var(--ink); }
+.legend .swatch-line { width: 28px; height: 4px; border-radius: 2px; flex: none; background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.legend small { margin-left: auto; color: var(--graphite); font-weight: 400; }
+.masthead .intro p.method { margin-top: 1.25rem; } .method { color: var(--graphite); font-size: .92rem; }
+
+/* ---------- sticky index ---------- */
+.index { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+.index ul { list-style: none; margin: 0 auto; padding: .7rem var(--gutter); display: flex; gap: .4rem 1.1rem; overflow-x: auto; max-width: 1280px; scrollbar-width: none; }
+.index a { white-space: nowrap; text-decoration: none; font-size: .92rem; color: var(--graphite); display: inline-flex; align-items: center; gap: .4rem; }
+.index a:hover, .index a.on { color: var(--ink); }
+.index i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.index .sep { width: 1px; background: var(--rule); align-self: stretch; }
+
+section.block { padding-top: clamp(3.5rem, 7vw, 6rem); }
+.block-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 3rem; align-items: end; margin-bottom: 2rem; }
+.block-head p { margin: 0; color: var(--graphite); }
+
+/* ---------- lifecycle map ---------- */
+.map-plate { background: var(--plate); color: #E9EBEF; border-radius: 4px; padding: 1.75rem 0 1.25rem; box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 30px 60px -30px rgba(20,22,27,.55); }
+.map-scroll { overflow-x: auto; padding: 0 1.5rem; scrollbar-color: #3a3f48 transparent; }
+.map { --cols: 7; min-width: 1180px; }
+.map-row { display: grid; grid-template-columns: 150px repeat(var(--cols), minmax(0, 1fr)); position: relative; }
+.map-head { border-bottom: 1px solid #2A2E36; padding-bottom: .9rem; margin-bottom: .6rem; }
+.map-head div { font-family: var(--display); font-weight: 650; font-size: 1rem; padding: 0 .5rem; }
+.map-head div span { display: block; font-family: var(--body); font-weight: 400; font-size: .78rem; color: #8D939E; line-height: 1.35; margin-top: .25rem; }
+.map-head .n { color: #8D939E; font-variant-numeric: tabular-nums; margin-right: .3rem; }
+.map-body .map-row { padding: 1.1rem 0 1.25rem; }
+.map-body .map-row + .map-row { border-top: 1px dashed #23272E; }
+.map-name { grid-row: 1; grid-column: 1; align-self: start; padding-right: .75rem; }
+.map-name a { color: var(--c); font-family: var(--display); font-weight: 700; font-size: 1.05rem; text-decoration: none; line-height: 1.1; display: block; }
+.map-name a:hover { text-decoration: underline; }
+.map-track { grid-row: 1; grid-column: 2 / -1; height: 4px; margin: 7px calc(100% / 14) 0; background: var(--c); border-radius: 2px; transform-origin: left center; align-self: start; opacity: .95; }
+.stop { grid-row: 1; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 .45rem; }
+.stop .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--plate); border: 4px solid var(--c); flex: none; }
+.stop.merged .dot { width: calc(50% + 18px); border-radius: 9px; background: var(--c); }
+.stop .label { margin-top: .6rem; font-size: .84rem; line-height: 1.35; color: #D4D8DF; max-width: 22ch; }
+.stop.diverges .label { color: var(--ink); }
+.stop.diverges .label span { background: var(--marker); padding: .05rem .3rem; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.map-key { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; padding: 1rem 1.5rem 0; color: #A4AAB4; font-size: .85rem; border-top: 1px solid #2A2E36; margin-top: .4rem; }
+.map-key b { color: #E9EBEF; font-weight: 600; }
+.key-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 3px solid #E9EBEF; vertical-align: -2px; margin-right: .35rem; }
+.key-merge { display: inline-block; width: 30px; height: 14px; border-radius: 7px; background: #E9EBEF; vertical-align: -2px; margin-right: .35rem; }
+.key-mark { background: var(--marker); color: var(--ink); padding: 0 .3rem; border-radius: 2px; margin-right: .35rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .map.animate .map-track { animation: draw 900ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 90ms + 150ms); }
+  .map.animate .stop { animation: pop 380ms ease-out both; animation-delay: calc(var(--i) * 90ms + var(--s) * 70ms + 400ms); }
+}
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- architectures ---------- */
+.arch { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.arch figure { margin: 0; padding: 1.25rem 1.25rem 1.5rem 0; border-right: 1px solid var(--rule); }
+.arch figure + figure { padding-left: 1.25rem; }
+.arch figure:last-child { border-right: 0; }
+.arch svg { width: 100%; height: auto; color: var(--ink); margin-bottom: 1rem; }
+.arch h3 { font-size: 1.15rem; margin-bottom: .5rem; }
+.arch p { font-size: .93rem; color: var(--graphite); margin: .6rem 0 0; }
+.who { display: flex; flex-wrap: wrap; gap: .35rem; }
+.who a { font-size: .8rem; text-decoration: none; border: 1px solid var(--rule); background: var(--paper-2); padding: .1rem .5rem; border-radius: 999px; display: inline-flex; gap: .35rem; align-items: center; }
+.who a i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+
+/* ---------- crosswalk table ---------- */
+.table-scroll { overflow-x: auto; border-top: 2px solid var(--ink); }
+table.cross { width: 100%; border-collapse: collapse; min-width: 900px; font-size: .93rem; }
+.cross th, .cross td { text-align: left; vertical-align: top; padding: .8rem .9rem .8rem 0; border-bottom: 1px solid var(--rule); }
+.cross thead th { font-family: var(--display); font-weight: 650; font-size: .95rem; padding-top: 1rem; }
+.cross tbody th { font-family: var(--display); font-weight: 700; white-space: nowrap; }
+.cross tbody th i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: .5rem; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.cross td:last-child { color: var(--ink); font-weight: 550; }
+
+/* ---------- app sections ---------- */
+.app { padding-top: clamp(4rem, 8vw, 7rem); }
+.app-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 3rem; align-items: end; padding-bottom: 1.5rem; border-bottom: 2px solid var(--ink); }
+.app-head h2 { display: flex; align-items: center; gap: .9rem; }
+.app-head h2 i { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--c); flex: none; background: var(--paper); }
+.app-head p { margin: 0; }
+.app-head .url { display: block; margin-top: .6rem; color: var(--graphite); font-size: .92rem; }
+
+.plate { --b-radius: 8px; margin-top: 1.75rem; background: var(--b-bg); color: var(--b-text); font-family: var(--b-font); border-radius: 4px; overflow: hidden; position: relative; isolation: isolate; box-shadow: 0 30px 60px -34px rgba(20,22,27,.6); }
+.plate::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--b-pattern, none); opacity: .9; pointer-events: none; }
+.plate-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.plate-col { padding: clamp(1.25rem, 3vw, 2.25rem); }
+.plate-col + .plate-col { border-left: 1px solid var(--b-border); }
+.plate h4 { margin: 0 0 .8rem; font-size: .8rem; font-weight: 500; color: var(--b-text2); font-family: var(--body); letter-spacing: .01em; }
+.specimen { font-size: clamp(4.5rem, 9vw, 7.5rem); line-height: .85; letter-spacing: -0.04em; font-weight: 500; }
+.specimen-name { margin-top: .9rem; font-size: 1.05rem; font-weight: 600; }
+.specimen-note { margin: .35rem 0 0; color: var(--b-text2); font-size: .88rem; font-family: var(--body); max-width: 46ch; }
+.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+.sw { font-family: var(--body); }
+.sw .chip { height: 44px; border-radius: 3px; background: var(--v); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.sw b { display: block; font-size: .72rem; font-weight: 500; margin-top: .35rem; color: var(--b-text); line-height: 1.2; }
+.sw code { font: 400 .68rem/1.2 var(--body); color: var(--b-text2); word-break: break-all; }
+.components { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; margin-top: 1.5rem; }
+.b-btn { border: 0; cursor: default; font: inherit; font-weight: 600; font-size: .92rem; padding: .7rem 1.2rem; background: var(--b-btn-bg); color: var(--b-btn-fg); border-radius: var(--b-btn-radius); }
+.b-btn.ghost { background: var(--b-surface2); color: var(--b-text); border-radius: var(--b-radius); box-shadow: inset 0 0 0 1px var(--b-border); }
+.b-card { background: var(--b-surface); border-radius: var(--b-card-radius, 12px); box-shadow: var(--b-shadow); padding: 1rem 1.1rem; min-width: 190px; border: 1px solid var(--b-border); }
+.b-card small { color: var(--b-text2); font-size: .78rem; display: block; }
+.b-card strong { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; display: block; margin: .15rem 0 .5rem; font-variant-numeric: tabular-nums; }
+.b-card .bar { height: 6px; border-radius: 3px; background: var(--b-surface2); overflow: hidden; }
+.b-card .bar span { display: block; height: 100%; width: 62%; background: var(--b-accent); border-radius: inherit; }
+.radii { display: flex; flex-wrap: wrap; gap: .9rem; font-family: var(--body); }
+.radius { text-align: left; font-size: .72rem; color: var(--b-text2); }
+.radius div { width: 56px; height: 40px; background: var(--b-surface2); border: 1px solid var(--b-border); border-top-left-radius: var(--r); border-bottom-left-radius: var(--r); border-top-right-radius: var(--r); border-bottom-right-radius: var(--r); margin-bottom: .35rem; }
+.radius b { display: block; color: var(--b-text); font-weight: 500; }
+.gradients { display: grid; gap: .6rem; margin-top: 1.25rem; font-family: var(--body); }
+.gradients div { height: 40px; border-radius: 3px; background: var(--g); box-shadow: inset 0 0 0 1px var(--b-border); }
+.gradients small { font-size: .72rem; color: var(--b-text2); }
+.plate-empty { padding: clamp(1.5rem, 4vw, 3rem); max-width: 70ch; font-family: var(--body); color: var(--b-text2); }
+.plate-empty strong { color: var(--b-text); display: block; font-size: 1.1rem; margin-bottom: .4rem; font-family: var(--display); }
+
+/* flow rail */
+.flow-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 1rem; flex-wrap: wrap; }
+.flow-head p { margin: .3rem 0 0; color: var(--graphite); }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 3px; background: var(--paper-2); }
+.seg button { font: 500 .88rem var(--body); border: 0; background: none; color: var(--ink); padding: .4rem .9rem; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper-2); }
+.rail { list-style: none; margin: 0; padding: 0 0 1rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 560px); gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; counter-reset: step; scrollbar-color: var(--rule) transparent; }
+.rail li { scroll-snap-align: start; counter-increment: step; }
+.shot { display: block; width: 100%; padding: 0; border: 1px solid var(--rule); background: var(--plate); border-radius: 3px; cursor: zoom-in; overflow: hidden; aspect-ratio: 1254 / 604; position: relative; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.shot.tablet { aspect-ratio: 834 / 1194; }
+.shot.mobile { aspect-ratio: 390 / 844; }
+.rail.tablet { grid-auto-columns: minmax(240px, 340px); }
+.rail.mobile { grid-auto-columns: minmax(200px, 250px); }
+.world-cta { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.2rem; font: 650 1rem var(--body); background: var(--ink); color: var(--paper-2); text-decoration: none; padding: .65rem 1.1rem; border-radius: 999px; }
+.world-cta:hover { background: #2A2E36; }
+.shot .empty { position: absolute; inset: 0; display: none; place-content: center; padding: 1.5rem; text-align: center; color: #A4AAB4; font-size: .9rem; background: repeating-linear-gradient(135deg, #15181D 0 10px, #111317 10px 20px); cursor: default; }
+.shot.missing { cursor: default; }
+.shot.missing img { visibility: hidden; }
+.shot.missing .empty { display: grid; }
+.step-text { padding: .85rem .1rem 0; }
+.step-text h4 { margin: 0 0 .3rem; font: 650 1.05rem/1.2 var(--display); display: flex; gap: .6rem; align-items: baseline; }
+.step-text h4::before { content: counter(step); font: 600 .8rem/1 var(--body); background: var(--ink); color: var(--paper-2); border-radius: 999px; min-width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; flex: none; transform: translateY(-1px); }
+.step-text p { margin: 0; font-size: .93rem; color: var(--graphite); }
+
+/* how it works */
+.how { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.5rem 3.5rem; margin-top: 2.75rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
+.how h3 { margin-bottom: .8rem; }
+.how .model { font-family: var(--display); font-size: 1.3rem; font-weight: 550; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 1rem; max-width: 52ch; }
+.how p { margin: 0 0 .9rem; }
+.how dl { margin: 0; }
+.how dt { font-weight: 650; margin-top: .9rem; }
+.how dt:first-child { margin-top: 0; }
+.how dd { margin: .15rem 0 0; color: var(--graphite); font-size: .95rem; max-width: 60ch; }
+.how ol { margin: 0; padding-left: 1.3rem; }
+.how ol li { margin-bottom: .55rem; padding-left: .25rem; max-width: 66ch; }
+.how ol li::marker { font-weight: 650; }
+.apart { margin-top: 1.25rem; padding: 1rem 1.2rem; background: var(--paper-2); border-left: 4px solid var(--c); }
+.apart b { display: block; font-family: var(--display); margin-bottom: .25rem; }
+details.sources { margin-top: 1rem; font-size: .88rem; color: var(--graphite); }
+details.sources summary { cursor: pointer; }
+details.sources li { word-break: break-all; }
+
+/* v3 vs v4 */
+.vs-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.vs-shots figure { margin: 0; }
+.vs-shots figcaption { margin-top: .5rem; font-weight: 600; font-family: var(--display); }
+.vs-shots figcaption span { font-family: var(--body); font-weight: 400; color: var(--graphite); }
+.vs-list { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 2px solid var(--ink); }
+.vs-list li { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.vs-list b { font-family: var(--display); font-size: 1.1rem; }
+.vs-list p { margin: 0; }
+
+/* takeaways */
+.takeaways { list-style: none; margin: 0; padding: 0; counter-reset: t; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3rem; border-top: 2px solid var(--ink); }
+.takeaways li { counter-increment: t; padding: 1.3rem 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); }
+.takeaways li::before { content: counter(t); font: 700 1.4rem/1 var(--display); }
+.takeaways b { display: block; font-family: var(--display); font-size: 1.15rem; margin-bottom: .3rem; line-height: 1.2; }
+.takeaways p { margin: 0; color: var(--graphite); font-size: .95rem; }
+
+footer { margin-top: 6rem; padding: 2rem 0 3rem; border-top: 1px solid var(--rule); color: var(--graphite); font-size: .9rem; }
+footer p { margin: 0 0 .4rem; }
+
+/* lightbox */
+dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: min(96vw, 1600px); max-height: 94vh; }
+dialog.lightbox::backdrop { background: rgba(15,17,20,.86); }
+dialog.lightbox img { max-height: 84vh; width: auto; margin: 0 auto; border-radius: 3px; }
+dialog.lightbox .cap { display: flex; justify-content: space-between; gap: 1rem; align-items: center; color: #E9EBEF; padding: .75rem .25rem 0; font-size: .95rem; }
+dialog.lightbox button { font: 600 .9rem var(--body); background: #E9EBEF; color: var(--ink); border: 0; border-radius: 999px; padding: .45rem 1rem; cursor: pointer; }
+
+@media (max-width: 1000px) {
+  .arch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arch figure, .arch figure + figure { padding: 1.25rem 1rem 1.5rem 0; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .plate-grid, .how, .masthead .intro, .block-head, .app-head { grid-template-columns: minmax(0, 1fr); }
+  .plate-col + .plate-col { border-left: 0; border-top: 1px solid var(--b-border); }
+  .takeaways { grid-template-columns: minmax(0, 1fr); }
+  .vs-list li { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+}
+@media (max-width: 640px) {
+  .arch { grid-template-columns: minmax(0, 1fr); }
+  .legend { grid-template-columns: minmax(0, 1fr); }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vs-shots { grid-template-columns: minmax(0, 1fr); }
+  .rail { grid-auto-columns: 86%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="masthead wrap">
+  <h1>How lending apps ask you to borrow</h1>
+  <div class="intro">
+    <div>
+      <p>Seven DeFi lending apps all run the same loop: put an asset in as collateral, borrow against it, keep an eye on liquidation risk, pay back. They differ in where you start, what you are shown, and how many screens and transactions each step takes. This page maps those differences, then looks at each app's design system and interaction flow up close.</p>
+      <p class="method">Captured on 22 December 2026. Desktop: a 1920px Chrome window with Claude in Chrome, tokens from the computed CSS of the live apps. Tablet (834px) and mobile (390px): real device emulation in a fresh, wallet-less browser profile. Nothing was ever signed. Research for a portfolio lending dapp.</p>
+      <a class="world-cta" href="world.html">Open the interaction world: every screen, link and condition on one map</a>
+    </div>
+    <ul class="legend" id="legend"></ul>
+  </div>
+</header>
+
+<nav class="index" aria-label="Sections"><ul id="index"></ul></nav>
+
+<main>
+  <section class="block wrap" id="lifecycle" aria-labelledby="lifecycle-h">
+    <div class="block-head">
+      <h2 id="lifecycle-h">One lifecycle, seven routes</h2>
+      <p>Columns are the stages every app shares; each line is one app and each station is what that app calls the step. A highlighted station is where an app breaks from the common pattern. A long station means two stages happen on one screen or in one transaction.</p>
+    </div>
+    <div class="map-plate">
+      <div class="map-scroll" tabindex="0" aria-label="Lifecycle map, scroll sideways on small screens">
+        <div class="map" id="map"></div>
+      </div>
+      <div class="map-key">
+        <span><span class="key-dot"></span><b>Station</b> what the app calls this step</span>
+        <span><span class="key-merge"></span><b>Merged</b> two stages on one screen or in one transaction</span>
+        <span><span class="key-mark">text</span><b>Breaks the pattern</b> compared with the other six</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="architectures" aria-labelledby="arch-h">
+    <div class="block-head">
+      <h2 id="arch-h">Five ways to hold the money</h2>
+      <p>The interface follows the architecture. Where the liquidity sits decides what a "market" is, what you pick first, and which number tells you that you are safe.</p>
+    </div>
+    <div class="arch" id="arch"></div>
+  </section>
+
+  <section class="block wrap" id="concepts" aria-labelledby="concepts-h">
+    <div class="block-head">
+      <h2 id="concepts-h">Same idea, different names</h2>
+      <p>The same five questions, answered by each app. The last column is the one design move worth stealing.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="cross">
+        <thead><tr><th scope="col">App</th><th scope="col">Where liquidity lives</th><th scope="col">What you watch</th><th scope="col">What you borrow</th><th scope="col">Leverage</th><th scope="col">Signature move</th></tr></thead>
+        <tbody id="cross"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="apps"></div>
+
+  <section class="block wrap" id="v3-vs-v4" aria-labelledby="vs-h">
+    <div class="block-head">
+      <h2 id="vs-h">Aave V3 and V4 are two different products</h2>
+      <p>The V3 app is a dashboard for one market at a time. V4, shipped as Aave Pro, splits liquidity from risk and rebuilds the interface around what you want to do.</p>
+    </div>
+    <div class="vs-shots">
+      <figure>
+        <button class="shot" data-src="shots/aave-v3/desktop-1-dashboard.jpg" data-caption="Aave V3: dashboard"><img src="shots/aave-v3/desktop-1-dashboard.jpg" alt="Aave V3 dashboard with supplies and borrows in two columns" loading="lazy"></button>
+        <figcaption>app.aave.com <span>one market, two columns, modals</span></figcaption>
+      </figure>
+      <figure>
+        <button class="shot" data-src="shots/aave-v4/desktop-2-borrow.jpg" data-caption="Aave V4 (Pro): borrow inside a Spoke"><img src="shots/aave-v4/desktop-2-borrow.jpg" alt="Aave Pro borrow page with a sidebar and a Spoke split into collateral and borrowable assets" loading="lazy"></button>
+        <figcaption>pro.aave.com <span>sidebar, intents, Spoke · Hub · Chain</span></figcaption>
+      </figure>
+    </div>
+    <ul class="vs-list" id="vs"></ul>
+  </section>
+
+  <section class="block wrap" id="takeaways" aria-labelledby="take-h">
+    <div class="block-head">
+      <h2 id="take-h">What our dapp should take from this</h2>
+      <p>Patterns worth keeping for the portfolio dapp, each one seen working in at least one of the seven apps.</p>
+    </div>
+    <ol class="takeaways">
+      <li><div><b>Navigate by intent, not by architecture</b><p>Aave Pro (Earn, Borrow, Leverage) and Fluid (Lend, Borrow, Multiply) open with what you want to do. The market structure comes second.</p></div></li>
+      <li><div><b>Draw the risk, don't only print it</b><p>A health factor of 1.42 means little to most people. Spark's LTV ruler, Compound's liquidation point and Fluid's liquidation price turn risk into a distance you can see.</p></div></li>
+      <li><div><b>Put supply and borrow on one screen</b><p>Spark's Easy Borrow, Fluid's Deposit &amp; Borrow and Euler's batched pair panel all remove the "now go back and borrow" step.</p></div></li>
+      <li><div><b>Let people look before they connect</b><p>Euler has "Connect later" and Spark has a sandbox. Morpho blocks everything behind a terms modal, which is the opposite end of the scale.</p></div></li>
+      <li><div><b>Give every metric one color, everywhere</b><p>Aave V4 always paints deposits purple, borrows orange and the health factor yellow, in charts, rings and numbers alike.</p></div></li>
+      <li><div><b>Keep warnings in plain sight</b><p>Euler puts Restricted, Collateral warning and Borrow warning chips on the market card itself, instead of in the docs.</p></div></li>
+      <li><div><b>Show the math behind the rate</b><p>Compound draws the interest rate model with current utilization on the curve. It explains why the APY moves, at a glance.</p></div></li>
+      <li><div><b>Choose a model you can explain in one sentence</b><p>For a portfolio-sized contract scope, a single base asset (Compound) or isolated pairs (Morpho) are far easier to build, test and explain than a shared pool or hub &amp; spoke. That's a Phase 1 decision.</p></div></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Tablet (834px) and mobile (390px) come from <a href="tools/capture.mjs">tools/capture.mjs</a> in a fresh profile without a wallet, so screens that need one, and Morpho behind its terms gate, are marked as missing. The <a href="world.html">interaction world</a> maps every screen, transition and condition.</p>
+  <p>Data: <a href="protocols.json">protocols.json</a> (how each protocol works, with sources), <a href="notes/">notes/</a> (raw design tokens), <a href="tools/extract-tokens.js">tools/extract-tokens.js</a> (the extractor). Proprietary typefaces (Roobert, Neue Haas Grotesk) are shown with fallbacks.</p>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Screenshot">
+  <img alt="">
+  <div class="cap"><span></span><button type="button" autofocus>Close</button></div>
+</dialog>
+
+<script src="data/protocols.js"></script>
+<script src="data/dapps.js"></script>
+<script>
+(() => {
+  const P = Object.fromEntries((window.PROTOCOLS || []).map(p => [p.id, p]));
+  const D = window.DAPPS, S = window.STAGES;
+  const byId = Object.fromEntries(D.map(d => [d.id, d]));
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.entries(v).forEach(([p, val]) => el.style.setProperty(p, val));
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat(Infinity).forEach(c => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  };
+
+  // legend + index
+  const legend = document.getElementById('legend');
+  const index = document.getElementById('index');
+  [['lifecycle', 'Lifecycle'], ['architectures', 'Architectures'], ['concepts', 'Concepts']].forEach(([id, t]) => index.append(h('li', {}, h('a', { href: '#' + id, text: t }))));
+  index.append(h('li', { class: 'sep', 'aria-hidden': 'true' }));
+  D.forEach(d => {
+    legend.append(h('li', {}, h('a', { href: '#' + d.id, style: { '--c': d.line } }, h('span', { class: 'swatch-line' }), d.name, h('small', { text: d.url.replace('https://', '') }))));
+    index.append(h('li', {}, h('a', { href: '#' + d.id, style: { '--c': d.line } }, h('i'), d.name)));
+  });
+  index.append(h('li', { class: 'sep', 'aria-hidden': 'true' }));
+  [['v3-vs-v4', 'V3 vs V4'], ['takeaways', 'Takeaways']].forEach(([id, t]) => index.append(h('li', {}, h('a', { href: '#' + id, text: t }))));
+  index.append(h('li', {}, h('a', { href: 'world.html', text: 'Interaction world ↗' })));
+
+  // lifecycle map
+  const map = document.getElementById('map');
+  const head = h('div', { class: 'map-row map-head', role: 'row' }, h('div', { 'aria-hidden': 'true' }));
+  S.forEach((s, i) => head.append(h('div', { role: 'columnheader' }, h('span', { class: 'n', text: i + 1 }), s.name, h('span', { text: s.hint }))));
+  map.append(head);
+  const body = h('div', { class: 'map-body' });
+  D.forEach((d, r) => {
+    const row = h('div', { class: 'map-row', role: 'row', style: { '--c': d.line, '--i': r } });
+    row.append(h('div', { class: 'map-name', role: 'rowheader' }, h('a', { href: '#' + d.id, text: d.name })));
+    row.append(h('div', { class: 'map-track', 'aria-hidden': 'true' }));
+    S.forEach((s, i) => {
+      const label = d.stations[s.id];
+      if (label == null) return;
+      const merged = d.merge && d.merge[0] === s.id;
+      const div = (d.divergent || []).includes(s.id);
+      row.append(h('div', {
+        class: 'stop' + (merged ? ' merged' : '') + (div ? ' diverges' : ''),
+        style: { 'grid-column': merged ? `${i + 2} / span 2` : `${i + 2}`, '--s': i },
+        role: 'cell', 'aria-label': `${d.name}, ${s.name}${merged ? ' and ' + S[i + 1].name : ''}: ${label}${div ? ' (breaks the pattern)' : ''}`
+      }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', { class: 'label', 'aria-hidden': 'true' }, h('span', { text: label }))));
+    });
+    body.append(row);
+  });
+  map.append(body);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { map.classList.add('animate'); io.disconnect(); } }), { threshold: .25 });
+  io.observe(map);
+
+  // architectures
+  const svgs = {
+    pool: '<svg viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="25" r="8"/><circle cx="18" cy="55" r="8"/><circle cx="18" cy="85" r="8"/><rect x="66" y="25" width="68" height="60" rx="10"/><circle cx="182" cy="40" r="8"/><circle cx="182" cy="70" r="8"/><path d="M27 25l38 16M27 55h38M27 85l38-16M135 48l38-8M135 62l38 8"/><path d="M80 66h40M80 56h40M80 46h40" stroke-width="1.2"/></svg>',
+    hub: '<svg viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="100" cy="55" r="22"/><circle cx="100" cy="55" r="12" stroke-width="1.2"/><rect x="18" y="12" width="36" height="22" rx="4"/><rect x="146" y="12" width="36" height="22" rx="4"/><rect x="18" y="76" width="36" height="22" rx="4"/><rect x="146" y="76" width="36" height="22" rx="4"/><path d="M54 28l26 14M146 28l-26 14M54 82l26-14M146 82l-26-14"/></svg>',
+    base: '<svg viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="20" cy="22" r="8"/><circle cx="20" cy="55" r="8"/><circle cx="20" cy="88" r="8"/><rect x="74" y="30" width="58" height="50" rx="8"/><circle cx="103" cy="55" r="12" stroke-width="1.2"/><path d="M29 24l44 18M29 55h44M29 86l44-18"/><path d="M133 55h40m0 0l-9-7m9 7l-9 7"/></svg>',
+    isolated: '<svg viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="40" y="6" width="120" height="26" rx="6"/><rect x="8" y="70" width="52" height="32" rx="5"/><rect x="74" y="70" width="52" height="32" rx="5"/><rect x="140" y="70" width="52" height="32" rx="5"/><path d="M70 32l-36 38M100 32v38M130 32l36 38"/><path d="M34 74v24M100 74v24M166 74v24" stroke-width="1.2"/></svg>',
+    layer: '<svg viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="76" width="184" height="24" rx="6"/><path d="M20 88h160" stroke-width="1.2" stroke-dasharray="3 5"/><rect x="14" y="20" width="52" height="40" rx="6"/><rect x="74" y="20" width="52" height="40" rx="6"/><rect x="134" y="20" width="52" height="40" rx="6"/><path d="M40 60v16M100 60v16M160 60v16"/></svg>'
+  };
+  const arch = document.getElementById('arch');
+  window.ARCHITECTURES.forEach(a => {
+    const fig = h('figure', {});
+    fig.insertAdjacentHTML('afterbegin', svgs[a.id]);
+    fig.append(h('h3', { text: a.name }),
+      h('div', { class: 'who' }, a.who.map(id => h('a', { href: '#' + id, style: { '--c': byId[id].line } }, h('i'), byId[id].name))),
+      h('p', { text: a.text }));
+    arch.append(fig);
+  });
+
+  // crosswalk
+  const cross = document.getElementById('cross');
+  window.CROSSWALK.forEach(([id, ...cells]) => {
+    cross.append(h('tr', {}, h('th', { scope: 'row', style: { '--c': byId[id].line } }, h('i'), h('a', { href: '#' + id, text: byId[id].name })), cells.map(c => h('td', { text: c }))));
+  });
+
+  // app sections
+  const apps = document.getElementById('apps');
+  const VIEWPORTS = [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['mobile', 'Mobile']];
+  const empty = { tablet: 'No tablet capture for this step: it needs a connected wallet, accepted terms, or a menu that tablet hides.', mobile: 'No mobile capture for this step: it needs a connected wallet, accepted terms, or a menu that mobile hides.', desktop: 'No desktop capture for this step.' };
+  D.forEach(d => {
+    const p = P[d.protocol] || {};
+    const t = d.tokens;
+    const sec = h('section', { class: 'app wrap', id: d.id, 'aria-labelledby': d.id + '-h', style: { '--c': d.line } });
+    sec.append(h('div', { class: 'app-head' },
+      h('div', {}, h('h2', { id: d.id + '-h' }, h('i', { 'aria-hidden': 'true' }), d.name), h('a', { class: 'url', href: d.url, rel: 'noopener', text: d.url.replace('https://', '') }), h('a', { class: 'url', href: 'world.html#app=' + d.id, text: 'See it in the interaction world' })),
+      h('p', { class: 'lead', text: d.summaryUI })));
+
+    // plate
+    if (t) {
+      const pattern = { lines: 'repeating-radial-gradient(circle at 110% -10%, transparent 0 26px, rgba(11,181,56,.28) 26px 27px)', grid: 'radial-gradient(circle at 18% 22%, rgba(42,229,185,.16), transparent 40%), linear-gradient(to right, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 32px 32px', swirl: 'radial-gradient(55% 70% at 85% 10%, rgba(44,85,216,.45), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(18,48,127,.6), transparent 70%)' }[t.pattern];
+      const cardRadius = (t.radius.find(r => /card/i.test(r[0])) || [, '12px'])[1];
+      const plate = h('div', { class: 'plate', role: 'group', 'aria-label': d.name + ' design tokens', style: {
+        '--b-bg': t.bg, '--b-surface': t.surface, '--b-surface2': t.surface2, '--b-border': t.border, '--b-text': t.text, '--b-text2': t.text2, '--b-accent': t.accent,
+        '--b-font': t.font.family, '--b-btn-bg': t.primaryBtn.bg, '--b-btn-fg': t.primaryBtn.fg, '--b-btn-radius': t.primaryBtn.radius, '--b-shadow': t.shadow, '--b-card-radius': cardRadius, '--b-pattern': pattern || 'none'
+      } });
+      const left = h('div', { class: 'plate-col' },
+        h('h4', { text: 'Type' }), h('div', { class: 'specimen', 'aria-hidden': 'true', text: 'Aa' }), h('div', { class: 'specimen-name', text: t.font.name }), h('p', { class: 'specimen-note', text: t.font.note }),
+        h('div', { class: 'components' },
+          h('button', { class: 'b-btn', type: 'button', tabindex: '-1', text: 'Supply' }),
+          h('button', { class: 'b-btn ghost', type: 'button', tabindex: '-1', text: 'Details' }),
+          h('div', { class: 'b-card' }, h('small', { text: 'Supply APY' }), h('strong', { text: '3.60%' }), h('div', { class: 'bar' }, h('span')))));
+      const right = h('div', { class: 'plate-col' },
+        h('h4', { text: 'Color' }),
+        h('div', { class: 'swatches' }, t.swatches.map(([n, v]) => h('div', { class: 'sw' }, h('div', { class: 'chip', style: { '--v': v } }), h('b', { text: n }), h('code', { text: v })))),
+        h('h4', { style: { 'margin-top': '1.5rem' }, text: 'Shape' }),
+        h('div', { class: 'radii' }, t.radius.map(([n, r]) => h('div', { class: 'radius', style: { '--r': r.includes('–') ? r.split('–')[1] : r } }, h('div'), h('b', { text: r }), n))),
+        t.gradients.length ? h('div', { class: 'gradients' }, t.gradients.map(([n, g]) => h('div', {}, h('div', { style: { '--g': g } }), h('small', { text: n })))) : null);
+      plate.append(h('div', { class: 'plate-grid' }, left, right));
+      sec.append(plate);
+    } else {
+      sec.append(h('div', { class: 'plate', style: { '--b-bg': '#16181D', '--b-text': '#E9EBEF', '--b-text2': '#A4AAB4', '--b-font': 'var(--body)', '--b-border': '#2A2E36' } },
+        h('div', { class: 'plate-empty' }, h('strong', { text: 'Design tokens pending' }), d.tokensNote)));
+    }
+
+    // flow rail
+    const rail = h('ol', { class: 'rail', 'aria-label': d.name + ' interaction flow' });
+    d.flow.forEach(step => {
+      const src = `shots/${d.shots}/desktop-${step.shot}.jpg`;
+      const img = h('img', { src, alt: `${d.name}: ${step.title}`, loading: 'lazy' });
+      const btn = h('button', { class: 'shot', type: 'button', 'data-src': src, 'data-caption': `${d.name}: ${step.title}`, 'data-shot': step.shot }, img, h('span', { class: 'empty', text: empty.desktop }));
+      img.addEventListener('error', () => btn.classList.add('missing'));
+      img.addEventListener('load', () => btn.classList.remove('missing'));
+      rail.append(h('li', {}, btn, h('div', { class: 'step-text' }, h('h4', { text: step.title }), h('p', { text: step.text }))));
+    });
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Viewport' });
+    VIEWPORTS.forEach(([v, label]) => seg.append(h('button', { type: 'button', 'aria-pressed': v === 'desktop' ? 'true' : 'false', text: label, onclick: (e) => {
+      seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+      rail.classList.toggle('tablet', v === 'tablet'); rail.classList.toggle('mobile', v === 'mobile');
+      rail.querySelectorAll('.shot').forEach(b => {
+        const src = `shots/${d.shots}/${v}-${b.dataset.shot}.jpg`;
+        b.dataset.src = src; b.classList.toggle('tablet', v === 'tablet'); b.classList.toggle('mobile', v === 'mobile'); b.classList.remove('missing');
+        b.querySelector('.empty').textContent = empty[v];
+        b.querySelector('img').src = src;
+      });
+    } })));
+    sec.append(h('div', { class: 'flow-head' }, h('div', {}, h('h3', { text: 'Interaction flow' }), h('p', { text: `${d.flow.length} captured screens, in the order a user meets them.` })), seg), rail);
+
+    // how it works
+    if (p.model) {
+      const left = h('div', {}, h('h3', { text: 'How it works' }), h('p', { class: 'model', text: p.model }), h('p', { text: p.summary }),
+        h('p', {}, h('b', { text: 'Risk. ' }), p.risk), h('p', {}, h('b', { text: 'Rates. ' }), p.rates),
+        h('div', { class: 'apart' }, h('b', { text: 'What sets it apart' }), p.differentiator));
+      const right = h('div', {}, h('h3', { text: 'Key terms' }), h('dl', {}, (p.concepts || []).map(c => [h('dt', { text: c.term }), h('dd', { text: c.explanation })])));
+      const steps = h('div', { style: { 'grid-column': '1 / -1' } }, h('h3', { text: 'Step by step, from connect to withdraw' }), h('ol', {}, (p.user_flow || []).map(s => h('li', { text: s }))),
+        h('details', { class: 'sources' }, h('summary', { text: `Sources (${(p.sources || []).length})` }), h('ul', {}, (p.sources || []).map(u => h('li', {}, h('a', { href: u, rel: 'noopener', text: u }))))));
+      sec.append(h('div', { class: 'how' }, left, right, steps));
+    }
+    apps.append(sec);
+  });
+
+  // v3 vs v4
+  const vs = document.getElementById('vs');
+  ((P['aave-v4'] || {}).vs_v3 || []).forEach(item => {
+    const i = item.indexOf(':');
+    vs.append(h('li', {}, h('b', { text: i > 0 ? item.slice(0, i) : '' }), h('p', { text: i > 0 ? item.slice(i + 1).trim() : item })));
+  });
+
+  // lightbox
+  const lb = document.getElementById('lightbox');
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.shot');
+    if (!b || b.classList.contains('missing')) return;
+    lb.querySelector('img').src = b.dataset.src;
+    lb.querySelector('img').alt = b.dataset.caption;
+    lb.querySelector('.cap span').textContent = b.dataset.caption;
+    lb.showModal();
+  });
+  lb.addEventListener('click', e => { if (e.target === lb || e.target.tagName === 'BUTTON') lb.close(); });
+
+  // highlight current section in the index
+  const links = [...index.querySelectorAll('a')];
+  const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('main section[id]').forEach(s => spy.observe(s));
+})();
+</script>
+</body>
+</html>
