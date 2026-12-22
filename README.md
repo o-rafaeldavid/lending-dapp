@@ -2,20 +2,22 @@
 
 A portfolio project: a **complete DeFi lending dapp**, with smart contracts, a backend and a responsive frontend, designed from hands-on research into how the leading lending apps look, work and guide their users.
 
-> Status: **Phase 0, research** (nearly done). No dapp code yet.
+> Status: **Phase 1, product definition** (architecture written, design system next). No dapp code yet.
 
 **Start here:**
 - [`research/index.html`](research/index.html), the research atlas: the lending lifecycle the apps share, each app's design system, and its flow in desktop, tablet and mobile.
 - [`research/world.html`](research/world.html), the interaction world: a draggable, zoomable map of every screen, panel, wallet prompt and outcome of the seven apps, how they connect, and the conditions on each transition. It can replay one task (borrow, earn, repay) across every app and compare the screens, signatures and conditions it costs.
 
-Both pages work straight from disk.
+- [`research/architecture/`](research/architecture/README.md), the architecture adopted for the dapp: on-chain, off-chain and how they communicate.
+
+Both HTML pages work straight from disk.
 
 ## Roadmap
 
 | Phase | What | Status |
 |---|---|---|
 | 0 | Research: design systems, interaction flows and mechanics of Aave V3, Aave V4 (Pro), Morpho, Compound III, Spark, Euler V2 and Fluid | 🟡 nearly done |
-| 1 | Product definition: which lending model to build, our own design system, flows | ⚪ |
+| 1 | Product definition: lending model and [architecture](research/architecture/README.md) (written), our own design system, flows | 🟡 in progress |
 | 2 | Smart contracts (markets, interest rate model, oracle, liquidations) + tests | ⚪ |
 | 3 | Backend / indexer (APYs, history, positions) | ⚪ |
 | 4 | Frontend dapp, responsive: desktop / tablet / mobile | ⚪ |
@@ -31,6 +33,8 @@ research/
   data/world.js                            world graph: nodes, edges with triggers and conditions, journeys
   data/protocols.js                        generated from protocols.json (do not edit)
   data/shots.js                            generated list of screenshots (do not edit)
+  architecture/                            adopted architecture: on-chain, off-chain, communication
+  architecture/diagrams/                   PlantUML diagrams (.puml)
   protocols.json                           how each protocol works: model, risk, rates, user flow, sources
   notes/<app>.md                           raw design tokens from computed CSS, plus layout and UX notes
   shots/<app>/<viewport>-<n>-<screen>.jpg  screenshots: desktop, tablet, mobile

@@ -19,6 +19,8 @@ research/data/dapps.js                   curated tokens, flows, lifecycle statio
 research/data/world.js                   world graph: WORLD_NODES, WORLD_EDGES, GATES, JOURNEYS, WORLD_LAYOUT
 research/data/protocols.js               GENERATED from protocols.json by tools/build-data.py
 research/data/shots.js                   GENERATED list of screenshots by tools/build-data.py
+research/architecture/*.md               ADOPTED architecture: README (overview, decisions), on-chain, off-chain, communication
+research/architecture/diagrams/*.puml    PlantUML diagrams (the user wants .puml, not Mermaid)
 research/protocols.json                  mechanics per protocol (keys: id, name, app_url, model, summary, concepts[{term, explanation}], risk, rates, user_flow, differentiator, sources, vs_v3)
 research/notes/<app>.md                  raw tokens + layout/UX notes per app
 research/shots/<app>/<viewport>-<n>-<screen>.jpg   viewport ∈ desktop|tablet|mobile
@@ -70,13 +72,19 @@ _Last updated: 2026-12-22_
   - 7 regions, 112 nodes, 134 transitions with triggers and conditions;
   - 3 journeys with a comparison table;
   - gate and stage filters, detail drawer with every viewport, minimap, search, deep links.
-- ⚠️ `shots/aave-v3/desktop-1-dashboard.jpg` and `desktop-4-supply-modal.jpg` show the connected wallet's ETH balance (the address is masked). Asked the user whether to retake them without a wallet before pushing.
+- ✅ `research/architecture/` (Phase 1): adopted architecture in four documents. Sepolia tokens and Chainlink feeds were checked on-chain on 2026-12-22. Parameters marked *proposed* are not final.
+- ⚠️ `shots/aave-v3/desktop-1-dashboard.jpg` and `desktop-4-supply-modal.jpg` show the connected wallet's ETH balance (the address is masked). They are already in the pushed commit; the user has not decided whether to replace them.
 
 ## Next steps
-1. Optional: retake the two Aave V3 desktop shots without the wallet balance before the repo is pushed.
+1. Optional: retake the two Aave V3 desktop shots without the wallet balance (a new commit does not remove them from git history).
 2. Optional richer flows: capture the wallet-gated panels (borrow, repay, withdraw) if the user connects a test wallet; switch those world nodes from `docs` to `captured`.
-3. Phase 1: choose the lending model (the takeaways and the journey counts lean towards isolated pairs with batched actions, Morpho/Euler style, for scope and UX) and design our own system.
+3. Phase 1, remaining: user review of `research/architecture/`, final market parameters, our own design system and screen flows.
+4. Phase 2: contracts, in the build order given in `research/architecture/README.md`.
 
 ## Decisions
-- All research lives in `research/`. The dapp will live elsewhere: `contracts/`, `backend/`, `frontend/` or a monorepo, to decide in Phase 1.
+- All research lives in `research/`. The dapp will live elsewhere; the proposed monorepo layout is in `research/architecture/off-chain.md`.
+- Network: Sepolia, with existing testnet tokens (no token of our own).
+- Launch markets: WETH/USDC and LINK/USDC. WETH/GHO is a candidate: its feed is live, but the Aave faucet was exhausted on 2026-12-22.
+- Lending model: isolated markets (one loan asset, one collateral), a fixed interest curve per market, Chainlink prices, atomic leverage through a router, ERC-4626 vault built last.
+- Uniswap on Sepolia is only for obtaining tokens by hand. Its prices are far from Chainlink's, so leverage uses our own swapper and reserves.
 - Repo content is in English (user's request, 2026-12-22).

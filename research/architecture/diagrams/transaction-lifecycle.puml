@@ -1,0 +1,30 @@
+@startuml transaction-lifecycle
+title Life of a transaction
+skinparam shadowing false
+autonumber
+
+actor User as U
+participant Frontend as W
+participant "RPC node" as N
+participant Contracts as C
+participant "Indexer and API" as I
+
+U -> W : Enters an amount
+W -> N : Reads balance, allowance, position, price
+N --> W : Current state
+W -> W : Computes the resulting position
+W -> N : Simulates the call
+N --> W : Result or named error
+
+alt Simulation fails
+  W --> U : Explains what blocks the action
+else Simulation succeeds
+  U -> W : Confirms and signs in the wallet
+  W -> N : Transaction sent by the wallet
+  N -> C : Included in a block
+  C --> I : Events
+  W -> N : Waits for the receipt, reads the new position
+  N --> W : Receipt and new position
+  W -> I : Refreshes history once that block is indexed
+end
+@enduml

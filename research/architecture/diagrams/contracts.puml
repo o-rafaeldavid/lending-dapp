@@ -1,0 +1,85 @@
+@startuml contracts
+!pragma layout smetana
+title Contract structure
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+class LendingCore {
+  +createMarket(params)
+  +supply(params, assets, onBehalf)
+  +withdraw(params, assets, shares, onBehalf, receiver)
+  +supplyCollateral(params, assets, onBehalf, data)
+  +withdrawCollateral(params, assets, onBehalf, receiver)
+  +borrow(params, assets, onBehalf, receiver)
+  +repay(params, assets, shares, onBehalf, data)
+  +liquidate(params, borrower, repaidShares, data)
+  +setAuthorization(operator, allowed)
+  +accrueInterest(params)
+}
+
+class MarketParams <<struct>> {
+  loanToken : address
+  collateralToken : address
+  oracle : address
+  irm : address
+  lltv : uint256
+}
+
+class Market <<struct>> {
+  totalSupplyAssets : uint128
+  totalSupplyShares : uint128
+  totalBorrowAssets : uint128
+  totalBorrowShares : uint128
+  lastUpdate : uint128
+}
+
+class Position <<struct>> {
+  supplyShares : uint256
+  borrowShares : uint128
+  collateral : uint128
+}
+
+class InterestRateModel {
+  base, slope1, slope2, target
+  borrow rate per second
+}
+
+class OracleAdapter {
+  collateral / USD feed
+  loan / USD feed
+  price scaled by 1e36
+}
+
+class LeverageRouter {
+  +supplyAndBorrow()
+  +openLeverage()
+  +closeLeverage()
+  +repayAndWithdraw()
+}
+
+interface ISwapper {
+  +swapExactOut(tokenIn, tokenOut, amountOut, maxAmountIn, recipient)
+}
+
+class OracleSwapper {
+  demo reserves
+  caps per swap and per day
+}
+
+class Vault <<ERC-4626>> {
+  cap per market
+  deposit and withdrawal order
+}
+
+LendingCore *-- "many" MarketParams
+LendingCore *-- "one per market" Market
+LendingCore *-- "one per user and market" Position
+MarketParams --> InterestRateModel : irm
+MarketParams --> OracleAdapter : oracle
+LeverageRouter --> LendingCore : acts for the user
+LeverageRouter --> ISwapper
+ISwapper <|.. OracleSwapper
+OracleSwapper --> OracleAdapter : price
+Vault --> LendingCore : lends
+@enduml

@@ -1,0 +1,29 @@
+@startuml open-leverage
+title Opening 3x leverage with 1 WETH (WETH at 1,500 USDC, 0.3% spread)
+skinparam shadowing false
+autonumber
+
+actor User as U
+participant LeverageRouter as R
+participant LendingCore as C
+participant OracleSwapper as S
+
+group One transaction, any failure reverts all of it
+  U -> R : openLeverage(1 WETH, target 3 WETH, max debt)
+  R -> U : Takes 1 WETH
+  R -> C : supplyCollateral(3 WETH, for the user)
+  C -> C : Records 3 WETH
+  C -> R : Callback, before collecting the tokens
+  R -> C : borrow(3,009 USDC, for the user)
+  C -> C : Checks health
+  C --> R : 3,009 USDC
+  R -> S : swapExactOut(2 WETH)
+  S --> R : 2 WETH
+  R --> C : Callback ends
+  C -> R : Collects 3 WETH
+end
+
+note over U, S
+  Result: 3 WETH of collateral, 3,009 USDC of debt, LTV 66.9%
+end note
+@enduml

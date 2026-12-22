@@ -1,0 +1,73 @@
+@startuml data-model
+!pragma layout smetana
+title Indexer data model
+skinparam shadowing false
+hide circle
+hide methods
+
+entity market {
+  * id
+  --
+  loan token
+  collateral token
+  oracle
+  irm
+  lltv
+  supply and borrow totals
+  current rate
+  last update
+}
+
+entity position {
+  * market id
+  * user
+  --
+  supply shares
+  borrow shares
+  collateral
+}
+
+entity activity {
+  * transaction hash
+  * log index
+  --
+  market id
+  user
+  action
+  amounts
+  block and time
+}
+
+entity liquidation {
+  * transaction hash
+  * log index
+  --
+  market id
+  borrower
+  liquidator
+  repaid assets
+  seized collateral
+  bad debt
+}
+
+entity market_snapshot {
+  * market id
+  * hour
+  --
+  borrow and supply rate
+  utilization
+}
+
+entity price_snapshot {
+  * oracle
+  * hour
+  --
+  price
+}
+
+market ||--o{ position
+market |o--o{ activity
+market ||--o{ liquidation
+market ||--o{ market_snapshot
+market }o--o{ price_snapshot : same oracle
+@enduml
