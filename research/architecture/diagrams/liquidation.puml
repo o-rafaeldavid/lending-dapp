@@ -1,0 +1,30 @@
+@startuml liquidation
+title Liquidation
+skinparam shadowing false
+autonumber
+
+participant "Chainlink feeds" as F
+participant Keeper as K
+participant "Indexer and API" as A
+participant LendingCore as C
+
+F -> F : Publishes a lower price
+K -> A : Asks for positions close to liquidation
+A --> K : Candidates
+K -> C : Reads position and price, simulates liquidate
+C --> K : Result
+
+alt Health factor below 1 and the bonus covers gas
+  K -> C : liquidate(borrower, repaid shares)
+  C -> F : Reads the price through OracleAdapter
+  C -> C : Confirms the position is unhealthy
+  C --> K : Collateral worth the repaid debt plus 5%
+  C -> K : Collects the repaid USDC
+  opt No collateral left and debt remains
+    C -> C : Lenders of this market absorb the bad debt
+  end
+  C --> A : Liquidate event
+else Healthy or not profitable
+  K -> K : Skips the position
+end
+@enduml

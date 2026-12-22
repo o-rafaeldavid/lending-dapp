@@ -1,0 +1,42 @@
+@startuml system-overview
+!pragma layout smetana
+title System overview
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "User and wallet" as user
+
+package "Off-chain" {
+  [Frontend] as web
+  [Indexer and API] as api
+  database "Postgres" as db
+  [Liquidation keeper] as keeper
+}
+
+package "On-chain (Sepolia)" {
+  [LeverageRouter] as router
+  [Vault (ERC-4626)] as vault
+  [LendingCore] as core
+  [InterestRateModel] as irm
+  [OracleAdapter] as oracle
+  [OracleSwapper] as swapper
+  [Chainlink feeds] as feeds
+}
+
+user --> web
+web --> api : history and lists
+web --> core : live reads,\nsigned transactions
+web --> router
+web --> vault
+api --> db
+core ..> api : events
+keeper --> api : candidates
+keeper --> core : liquidate
+router --> core
+router --> swapper
+vault --> core
+core --> irm : borrow rate
+core --> oracle : price
+swapper --> oracle : price
+oracle --> feeds
+@enduml

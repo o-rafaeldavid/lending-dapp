@@ -1,0 +1,24 @@
+@startuml close-leverage
+title Closing a leveraged position
+skinparam shadowing false
+autonumber
+
+actor User as U
+participant LeverageRouter as R
+participant LendingCore as C
+participant OracleSwapper as S
+
+group One transaction, any failure reverts all of it
+  U -> R : closeLeverage(max collateral to sell)
+  R -> C : repay(all debt shares, for the user)
+  C -> C : Clears the debt
+  C -> R : Callback, before collecting the USDC
+  R -> C : withdrawCollateral(all, for the user)
+  C --> R : WETH
+  R -> S : swapExactOut(USDC owed)
+  S --> R : USDC
+  R --> C : Callback ends
+  C -> R : Collects the USDC
+  R -> U : Sends the remaining WETH
+end
+@enduml
